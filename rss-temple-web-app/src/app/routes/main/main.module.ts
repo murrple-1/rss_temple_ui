@@ -35,6 +35,7 @@ import { MainComponent } from '@app/routes/main/main.component';
 import { routes } from '@app/routes/main/main.routing';
 import {
   FeedEntryVoteService,
+  FeedListFilterService,
   FeedObservableService,
   ReadCounterService,
   SubscribedFeedsFacadeService,
@@ -82,6 +83,7 @@ import {
     UserCategoryObservableService,
     ReadCounterService,
     FeedEntryVoteService,
+    FeedListFilterService,
   ],
 })
 export class MainModule {}
