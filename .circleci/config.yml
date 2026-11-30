@@ -192,7 +192,10 @@ jobs:
       - run:
           name: prettier home
           command: yarn prettier --config rss-temple-home/.prettierrc --ignore-path rss-temple-home/.prettierignore --check rss-temple-home/
-      # TODO setup `ng lint` for web-app
+      - run:
+          name: eslint web app
+          command: yarn lint
+          working_directory: rss-temple-web-app/
       - run:
           name: eslint home
           command: yarn lint

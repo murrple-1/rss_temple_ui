@@ -14,7 +14,7 @@ yarn generate-licenses-file        # writes src/app/os-licenses.json (git-ignore
 yarn start                         # ng serve on :4200
 yarn test --no-watch               # vitest through @angular/build:unit-test
 yarn build
-yarn lint                          # not run in CI, but keep it clean
+yarn lint                          # eslint via ng lint; CI runs it
 yarn lint:templates                # djLint on the HTML templates; needs djlint on PATH (see below)
 npx prettier --check .
 ```
