@@ -10,8 +10,8 @@ import {
 import {
   ClrAlertModule,
   ClrCommonFormsModule,
+  ClrFileInputModule,
   ClrIconModule,
-  ClrInputModule,
   ClrModalModule,
 } from '@clr/angular';
 import { Subject, firstValueFrom } from 'rxjs';
@@ -31,7 +31,7 @@ interface ProgressStatus {
   styleUrls: ['./opml-modal.component.scss'],
   imports: [
     ClrModalModule,
-    ClrInputModule,
+    ClrFileInputModule,
     ClrCommonFormsModule,
     ClrIconModule,
     ClrAlertModule,
@@ -73,7 +73,10 @@ export class OPMLModalComponent implements OnDestroy {
       throw new Error();
     }
 
-    this.opmlFileInput.nativeElement.value = '';
+    const nativeElement = this.opmlFileInput.nativeElement;
+    nativeElement.value = '';
+    // ClrFileInput updates its button label on 'change', not on value writes.
+    nativeElement.dispatchEvent(new Event('change', { bubbles: true }));
     this.uploading = false;
     this.progressStatus = null;
     this.errorString = null;

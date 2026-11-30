@@ -44,7 +44,7 @@
     }
 
     & ::ng-deep a:not([href]) {
-      color: var(--clr-p1-color, hsl(198, 0%, 40%));
+      color: var(--cds-alias-typography-color-450);
     }
   }
 }

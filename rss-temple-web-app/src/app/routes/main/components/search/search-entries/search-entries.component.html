@@ -142,7 +142,7 @@
                 </div>
                 <div class="card-block">
                   <div class="card-text">
-                    <p class="p4 app--creator">
+                    <p cds-text="secondary semibold" class="app--creator">
                       From
                       <a
                         [attr.href]="feedEntryDescriptor.feedHomeUrl"
@@ -154,7 +154,7 @@
                         {{ feedEntryDescriptor.authorName }}
                       }
                     </p>
-                    <p class="p7 app--date">
+                    <p cds-text="smallcaption" class="app--date">
                       {{ feedEntryDescriptor.publishedAt | dateFormat }}
                     </p>
                   </div>
