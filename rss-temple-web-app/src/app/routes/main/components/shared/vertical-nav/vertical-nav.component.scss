@@ -20,6 +20,29 @@
   font-style: italic;
 }
 
+.app--feed-filter {
+  position: relative;
+  margin: 0.2rem 0.4rem 0.2rem 0.8rem;
+}
+
+.app--feed-filter-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  // room for the clear button
+  padding-right: 1.4rem;
+}
+
+.app--feed-filter-clear {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  margin: 0;
+  min-width: 0;
+  padding: 0 0.2rem;
+}
+
 clr-spinner.app--loading-spinner {
   margin: 0.4rem 0.4rem 0.4rem 0.8rem;
 }

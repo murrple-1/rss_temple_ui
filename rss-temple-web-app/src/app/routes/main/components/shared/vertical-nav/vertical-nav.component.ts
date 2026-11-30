@@ -2,12 +2,14 @@ import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  ElementRef,
   NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
   inject,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   NavigationEnd,
   Router,
@@ -45,6 +47,14 @@ import {
   openModal as openSubscribeModal,
 } from '@app/routes/main/components/shared/vertical-nav/subscribe-modal/subscribe-modal.component';
 import {
+  CategorizedFeeds,
+  FeedDescriptor,
+  filterCategorizedFeeds,
+  hasAnyFeeds,
+  normalizeFilterText,
+} from '@app/routes/main/libs/feed-filter.lib';
+import {
+  FeedListFilterService,
   FeedObservableService,
   ReadCounterService,
   SubscribedFeedsFacadeService,
@@ -66,25 +76,6 @@ type FeedImpl2 = Required<
   Pick<Feed, 'uuid' | 'title' | 'isSubscribed' | 'homeUrl' | 'isDead'>
 >;
 
-interface FeedDescriptor {
-  uuid: string;
-  calculatedTitle: string;
-  feedUrl: string;
-  homeUrl: string | null;
-}
-
-interface CategorizedFeeds {
-  noCategory: {
-    isExpanded: boolean;
-    feeds: FeedDescriptor[];
-  };
-  category: {
-    name: string;
-    isExpanded: boolean;
-    feeds: FeedDescriptor[];
-  }[];
-}
-
 @Component({
   selector: 'app-vertical-nav',
   templateUrl: './vertical-nav.component.html',
@@ -98,6 +89,7 @@ interface CategorizedFeeds {
     ClrIconModule,
     RouterLinkActive,
     ClrCommonFormsModule,
+    FormsModule,
     SubscribeModalComponent,
     OPMLModalComponent,
     ExposedFeedsModalComponent,
@@ -119,6 +111,7 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
   private httpErrorService = inject(HttpErrorService);
   private modalOpenService = inject(ModalOpenService);
   private subscribedFeedsFacadeService = inject(SubscribedFeedsFacadeService);
+  private feedListFilterService = inject(FeedListFilterService);
 
   categorizedFeeds: CategorizedFeeds = {
     noCategory: {
@@ -127,6 +120,41 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
     },
     category: [],
   };
+
+  // What the template renders: `categorizedFeeds` itself when not filtering, otherwise a filtered copy whose
+  // folder open/closed state is separate, so clearing the filter restores the original state.
+  visibleFeeds: CategorizedFeeds = this.categorizedFeeds;
+
+  private _isNavCollapsed = false;
+
+  // The filter box is hidden while the sidebar is collapsed to icons, so the filter is not applied then either.
+  // The text is kept and applies again on expand.
+  get isNavCollapsed() {
+    return this._isNavCollapsed;
+  }
+
+  set isNavCollapsed(value: boolean) {
+    this._isNavCollapsed = value;
+    this.updateVisibleFeeds();
+  }
+
+  @ViewChild('filterInput')
+  private filterInput?: ElementRef<HTMLInputElement>;
+
+  readonly hasAnyFeeds = hasAnyFeeds;
+
+  get filterText() {
+    return this.feedListFilterService.text;
+  }
+
+  set filterText(value: string) {
+    this.feedListFilterService.text = value;
+    this.updateVisibleFeeds();
+  }
+
+  get isFiltering() {
+    return normalizeFilterText(this.filterText) !== '';
+  }
 
   get feedCounts$() {
     return this.readCounterService.feedCounts$;
@@ -243,6 +271,19 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
     this.unsubscribe$.complete();
   }
 
+  clearFilter() {
+    this.filterText = '';
+    // the clear button is removed once the text is empty, so keep keyboard focus in the box
+    this.filterInput?.nativeElement.focus();
+  }
+
+  private updateVisibleFeeds() {
+    this.visibleFeeds = filterCategorizedFeeds(
+      this.categorizedFeeds,
+      this.isNavCollapsed ? '' : this.filterText,
+    );
+  }
+
   getTotalCount(feedCounts: Record<string, number>) {
     return Object.values(feedCounts).reduce(
       (previousValue, currentValue) => currentValue + previousValue,
@@ -278,6 +319,7 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
           );
           this.zone.run(() => {
             this.categorizedFeeds = categorizedFeeds;
+            this.updateVisibleFeeds();
           });
         },
         error: error => {
@@ -407,6 +449,7 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
             this.categorizedFeeds.noCategory.feeds.sort(
               VerticalNavComponent.sortFeeds,
             );
+            this.updateVisibleFeeds();
           });
         },
         error: error => {
@@ -495,6 +538,7 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
             );
             this.zone.run(() => {
               this.categorizedFeeds = categorizedFeeds;
+              this.updateVisibleFeeds();
             });
           },
         });

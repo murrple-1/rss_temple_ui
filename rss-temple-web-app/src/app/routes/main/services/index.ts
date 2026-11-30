@@ -3,3 +3,4 @@ export { UserCategoryObservableService } from './user-category-observable.servic
 export { ReadCounterService } from './read-counter.service';
 export { FeedEntryVoteService } from './feed-entry-vote.service';
 export { SubscribedFeedsFacadeService } from './subscribed-feeds-facade.service';
+export { FeedListFilterService } from './feed-list-filter.service';

@@ -1,4 +1,8 @@
-<clr-vertical-nav [clrVerticalNavCollapsible]="true" [clr-nav-level]="2">
+<clr-vertical-nav
+  [clrVerticalNavCollapsible]="true"
+  [(clrVerticalNavCollapsed)]="isNavCollapsed"
+  [clr-nav-level]="2"
+>
   @let feedCounts = feedCounts$ | async;
   @if (feedCounts) {
     @let totalCount = getTotalCount(feedCounts);
@@ -11,8 +15,31 @@
         >
       }
     </a>
+    @if (!isNavCollapsed) {
+      <div class="app--feed-filter">
+        <input
+          #filterInput
+          type="text"
+          class="clr-input app--feed-filter-input"
+          placeholder="Filter feeds"
+          aria-label="Filter feeds"
+          autocomplete="off"
+          [(ngModel)]="filterText"
+        />
+        @if (filterText !== '') {
+          <button
+            type="button"
+            class="btn btn-link btn-icon btn-sm app--feed-filter-clear"
+            aria-label="Clear feed filter"
+            (click)="clearFilter()"
+          >
+            <cds-icon shape="times"></cds-icon>
+          </button>
+        }
+      </div>
+    }
     @if (areCategoriesInUse) {
-      @for (categoryDescriptor of categorizedFeeds.category; track $index) {
+      @for (categoryDescriptor of visibleFeeds.category; track $index) {
         @if (categoryDescriptor.feeds.length > 0) {
           <clr-vertical-nav-group
             routerLinkActive="active"
@@ -47,17 +74,15 @@
           </clr-vertical-nav-group>
         }
       }
-      @if (categorizedFeeds.noCategory.feeds.length > 0) {
+      @if (visibleFeeds.noCategory.feeds.length > 0) {
         <clr-vertical-nav-group
           routerLinkActive="active"
-          [(clrVerticalNavGroupExpanded)]="
-            categorizedFeeds.noCategory.isExpanded
-          "
+          [(clrVerticalNavGroupExpanded)]="visibleFeeds.noCategory.isExpanded"
         >
           <cds-icon shape="folder" clrVerticalNavIcon></cds-icon>
           <span class="app--no-category-title">No Category</span>
           <clr-vertical-nav-group-children>
-            @for (feed of categorizedFeeds.noCategory.feeds; track $index) {
+            @for (feed of visibleFeeds.noCategory.feeds; track $index) {
               <a
                 clrVerticalNavLink
                 [routerLink]="['/main/feed/', feed.feedUrl]"
@@ -77,7 +102,7 @@
         </clr-vertical-nav-group>
       }
     } @else {
-      @for (feed of categorizedFeeds.noCategory.feeds; track $index) {
+      @for (feed of visibleFeeds.noCategory.feeds; track $index) {
         <a
           clrVerticalNavLink
           [routerLink]="['/main/feed/', feed.feedUrl]"
@@ -100,6 +125,11 @@
       categorizedFeeds.noCategory.feeds.length < 1
     ) {
       <label class="nav-header"> No Feeds </label>
+    }
+    @if (
+      isFiltering && !hasAnyFeeds(visibleFeeds) && hasAnyFeeds(categorizedFeeds)
+    ) {
+      <label class="nav-header">No matching feeds</label>
     }
   } @else {
     <clr-spinner class="app--loading-spinner" clrSmall="true"></clr-spinner>
