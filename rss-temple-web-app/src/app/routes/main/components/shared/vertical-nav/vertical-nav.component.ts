@@ -8,6 +8,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   NavigationEnd,
   Router,
@@ -87,6 +88,7 @@ type FeedImpl2 = Required<
     ClrIconModule,
     RouterLinkActive,
     ClrCommonFormsModule,
+    FormsModule,
     SubscribeModalComponent,
     OPMLModalComponent,
     ExposedFeedsModalComponent,

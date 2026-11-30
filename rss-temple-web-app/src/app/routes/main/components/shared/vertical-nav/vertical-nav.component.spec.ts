@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router, RouterModule } from '@angular/router';
@@ -49,6 +49,24 @@ function feed(uuid: string, calculatedTitle: string) {
 
 function uuids(feeds: FeedDescriptor[] | undefined) {
   return feeds?.map(f => f.uuid);
+}
+
+// Types into the filter box like a user. (Setting `filterText` directly does not mark the view dirty, which the
+// zoneless test runner needs before it re-renders.)
+async function typeFilter(
+  fixture: ComponentFixture<VerticalNavComponent>,
+  text: string,
+) {
+  const input = (fixture.nativeElement as HTMLElement).querySelector(
+    'input[aria-label="Filter feeds"]',
+  );
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error('filter input not found');
+  }
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
 }
 
 async function createWithData() {
@@ -213,5 +231,79 @@ describe('VerticalNavComponent', () => {
 
     expect(component.filterText).toBe('beta');
     expect(uuids(component.visibleFeeds.category[0]?.feeds)).toEqual(['b']);
+  });
+
+  it('should show the filter box', async () => {
+    const element: HTMLElement = (await createWithData()).nativeElement;
+
+    expect(
+      element.querySelector('input[aria-label="Filter feeds"]'),
+    ).not.toBeNull();
+    expect(
+      element.querySelector('button[aria-label="Clear feed filter"]'),
+    ).toBeNull();
+  });
+
+  it('should filter the rendered list as the user types', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+
+    await typeFilter(fixture, 'beta');
+
+    const titles = Array.from(element.querySelectorAll('.app--feed-title'), e =>
+      e.textContent?.trim(),
+    );
+    expect(titles).toContain('Beta Blog');
+    expect(titles).not.toContain('Alpha News');
+    expect(titles).not.toContain('Gamma Alpha');
+  });
+
+  it('should clear the filter with the clear button', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+
+    await typeFilter(fixture, 'alpha');
+    const clearButton = element.querySelector<HTMLButtonElement>(
+      'button[aria-label="Clear feed filter"]',
+    );
+    expect(clearButton).not.toBeNull();
+    clearButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.filterText).toBe('');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        'input[aria-label="Filter feeds"]',
+      )?.value,
+    ).toBe('');
+  });
+
+  it('should show "No matching feeds" when nothing matches', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+
+    await typeFilter(fixture, 'zzz');
+    expect(element.textContent).toContain('No matching feeds');
+
+    await typeFilter(fixture, '   ');
+    expect(element.textContent).not.toContain('No matching feeds');
+  });
+
+  it('should hide the filter box when the sidebar is collapsed', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+
+    const collapseButton =
+      element.querySelector<HTMLButtonElement>('button.nav-trigger');
+    expect(collapseButton).not.toBeNull();
+    collapseButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.isNavCollapsed).toBe(true);
+    expect(
+      element.querySelector('input[aria-label="Filter feeds"]'),
+    ).toBeNull();
   });
 });
