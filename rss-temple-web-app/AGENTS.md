@@ -56,6 +56,59 @@ example in a virtualenv: `pip install -r requirements-dev.txt`.
   social auth) are in `src/app/test/`. Fixture files are in `src/test_files/`.
 - Use the mocks rather than real HTTP. Tests must not call a backend.
 
+## Checking a change in a real browser
+
+Unit tests use mocks. To see a UI change working against a real backend, log in to the dev server with
+Playwright and the dev-only agent account.
+
+1. **Backend.** The backend dev stack must be up (`curl -s http://localhost:8000/api/` answers). If it is not,
+   ask the user to start it. See `../../rss_temple/AGENTS.md`.
+2. **Credentials.** They are in `.env.agent` (git-ignored): `AGENT_EMAIL`, `AGENT_PASSWORD`, `APP_URL`. If the
+   file is missing, or login fails with "Unable to log in", run `tools/dev-agent-user.sh`. The script creates the
+   user or resets its password, marks its email verified (verification is mandatory) and sets
+   `attributes.onboarded` so the welcome modal does not open. It is safe to run again. Set `BACKEND_DIR` if the
+   backend is not at `../../rss_temple`.
+3. **Dev server.** Run `yarn start` in the background and wait until `http://localhost:4200/` answers.
+4. **Playwright.** Do not add it to `package.json`. Install it in a scratch directory outside the repo:
+   `yarn add playwright && yarn playwright install chromium`. Put your scripts there and pass them the path to
+   `.env.agent`.
+
+A minimal login script (`node login.mjs /path/to/rss-temple-web-app/.env.agent`):
+
+```js
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const env = Object.fromEntries(
+  readFileSync(process.argv[2], 'utf8')
+    .split('\n')
+    .filter(l => l && !l.startsWith('#'))
+    .map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+);
+
+const browser = await chromium.launch();
+const context = await browser.newContext();
+// Hide the cookie-consent snackbar, which covers the bottom-left of the page.
+await context.addCookies([{ name: 'cookieconsent', value: 'true', url: env.APP_URL }]);
+const page = await context.newPage();
+page.on('console', m => m.type() === 'error' && console.log('console:', m.text()));
+await page.goto(`${env.APP_URL}/login`);
+await page.fill('input[name=email]', env.AGENT_EMAIL);
+await page.fill('input[name=password]', env.AGENT_PASSWORD);
+await page.click('button[type=submit]');
+await page.waitForURL('**/main/**');
+// ... exercise the change here ...
+await page.screenshot({ path: 'after.png' });
+await browser.close();
+```
+
+Read the screenshots to check the result. To log in once and reuse the session, call
+`context.storageState({ path })` after login, then create later contexts with `newContext({ storageState })`.
+
+The agent account is an ordinary user in the shared dev database. Feeds you subscribe to and entries you mark
+read stay there, so undo changes that would confuse later checks. Never put the password into commits, PR
+descriptions or screenshots you share.
+
 ## Definition of done
 
 1. `yarn test --no-watch` passes.
@@ -67,6 +120,7 @@ example in a virtualenv: `pip install -r requirements-dev.txt`.
 ## Do not
 
 - Commit `src/environments/environment.ts` or `src/app/os-licenses.json`. Both are generated and git-ignored.
+- Commit `.env.agent`, or add Playwright or Puppeteer to `package.json`.
 - Use `bypassSecurityTrust*` or `[innerHtml]` on new content without a review. See below.
 
 ## Security notes
