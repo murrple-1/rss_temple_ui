@@ -27,6 +27,8 @@ import { Feed, FeedEntry } from '@app/models';
 import { AuthStateService, HttpErrorService } from '@app/services';
 import { FeedEntryService, FeedService } from '@app/services/data';
 
+import { FeedObservableService } from './feed-observable.service';
+
 type FeedImpl = Required<Pick<Feed, 'uuid' | 'unreadCount'>>;
 type FeedEntryImpl = Required<Pick<FeedEntry, 'uuid' | 'feedUuid'>>;
 
@@ -60,6 +62,7 @@ export class ReadCounterService implements OnDestroy {
   private authStateService = inject(AuthStateService);
   private feedEntryService = inject(FeedEntryService);
   private feedService = inject(FeedService);
+  private feedObservableService = inject(FeedObservableService);
   private httpErrorService = inject(HttpErrorService);
 
   private _feedCounts$ = new BehaviorSubject<Record<string, number> | null>(
@@ -175,6 +178,18 @@ export class ReadCounterService implements OnDestroy {
 
             this.taskQueue.stopProcessing();
             this.taskQueue.queueEntries = [];
+          }
+        },
+      });
+
+    // a feed was subscribed or unsubscribed, so the set of counted feeds changed
+    this.feedObservableService.feedsChanged
+      .pipe(takeUntil(this.unsubscribe$))
+      .subscribe({
+        next: () => {
+          // `false` means logged out; do not restart polling then
+          if (this.refreshTimeoutId !== false) {
+            this.refresh();
           }
         },
       });
