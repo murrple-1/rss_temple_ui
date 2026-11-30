@@ -33,8 +33,6 @@
     "@fortawesome/fontawesome-svg-core": "^7.0.0",
     "@fortawesome/free-brands-svg-icons": "^7.0.0",
     "@fortawesome/free-solid-svg-icons": "^7.0.0",
-    "@webcomponents/custom-elements": "^1.0.0",
-    "@webcomponents/webcomponentsjs": "2.8.0",
     "core-js": "^3.9.1",
     "date-fns": "^4.1.0",
     "email-validator": "^2.0.4",
