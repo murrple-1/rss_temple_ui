@@ -45,6 +45,10 @@ import {
   openModal as openSubscribeModal,
 } from '@app/routes/main/components/shared/vertical-nav/subscribe-modal/subscribe-modal.component';
 import {
+  CategorizedFeeds,
+  FeedDescriptor,
+} from '@app/routes/main/libs/feed-filter.lib';
+import {
   FeedObservableService,
   ReadCounterService,
   SubscribedFeedsFacadeService,
@@ -65,25 +69,6 @@ type FeedImpl = Required<
 type FeedImpl2 = Required<
   Pick<Feed, 'uuid' | 'title' | 'isSubscribed' | 'homeUrl' | 'isDead'>
 >;
-
-interface FeedDescriptor {
-  uuid: string;
-  calculatedTitle: string;
-  feedUrl: string;
-  homeUrl: string | null;
-}
-
-interface CategorizedFeeds {
-  noCategory: {
-    isExpanded: boolean;
-    feeds: FeedDescriptor[];
-  };
-  category: {
-    name: string;
-    isExpanded: boolean;
-    feeds: FeedDescriptor[];
-  }[];
-}
 
 @Component({
   selector: 'app-vertical-nav',
