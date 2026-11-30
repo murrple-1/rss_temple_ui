@@ -213,7 +213,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.modalOpenService.openModal(async () => {
       await openInfoModal(
         'Registration Started',
-        'You will receive an email at the address you specified with a confirmation link. You will be unable to login until the link has been followed.',
+        'You will receive an email at the address you specified with a confirmation link. ' +
+          'You will be unable to login until the link has been followed.',
         'info',
         infoModalComponent,
       );

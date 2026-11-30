@@ -53,29 +53,29 @@ describe('SocialService', () => {
   });
 
   it('should create "google" login', async () => {
-    const httpTesting = TestBed.inject(HttpTestingController);
-    const socialService = TestBed.inject(SocialService);
+    const _httpTesting = TestBed.inject(HttpTestingController);
+    const _socialService = TestBed.inject(SocialService);
 
     // TODO implement
   });
 
   it('should create "facebook" login', async () => {
-    const httpTesting = TestBed.inject(HttpTestingController);
-    const socialService = TestBed.inject(SocialService);
+    const _httpTesting = TestBed.inject(HttpTestingController);
+    const _socialService = TestBed.inject(SocialService);
 
     // TODO implement
   });
 
   it('should create "google" session', async () => {
-    const httpTesting = TestBed.inject(HttpTestingController);
-    const socialService = TestBed.inject(SocialService);
+    const _httpTesting = TestBed.inject(HttpTestingController);
+    const _socialService = TestBed.inject(SocialService);
 
     // TODO implement
   });
 
-  it('should create "google" session', async () => {
-    const httpTesting = TestBed.inject(HttpTestingController);
-    const socialService = TestBed.inject(SocialService);
+  it('should create "facebook" session', async () => {
+    const _httpTesting = TestBed.inject(HttpTestingController);
+    const _socialService = TestBed.inject(SocialService);
 
     // TODO implement
   });

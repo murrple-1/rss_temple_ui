@@ -36,7 +36,8 @@ describe('InViewportDirective', () => {
 
     inViewportDirective.ngOnInit();
     inViewportDirective.ngOnDestroy();
-    // TODO: vitest-migration: expect().nothing() has been removed because it is redundant in Vitest. Tests without assertions pass by default.
+    // TODO: vitest-migration: expect().nothing() has been removed because it is redundant in Vitest.
+    // Tests without assertions pass by default.
     // expect().nothing();
   });
 
@@ -44,7 +45,8 @@ describe('InViewportDirective', () => {
     const inViewportDirective = TestBed.inject(InViewportDirective);
 
     inViewportDirective.ngOnDestroy();
-    // TODO: vitest-migration: expect().nothing() has been removed because it is redundant in Vitest. Tests without assertions pass by default.
+    // TODO: vitest-migration: expect().nothing() has been removed because it is redundant in Vitest.
+    // Tests without assertions pass by default.
     // expect().nothing();
   });
 

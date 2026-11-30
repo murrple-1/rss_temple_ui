@@ -42,7 +42,7 @@ class MockActivatedRouteSnapshot extends ActivatedRouteSnapshot {
   fragment = '';
   data: Data = {};
   outlet = '';
-  component: Type<any> | null = null;
+  component: Type<unknown> | null = null;
   routeConfig: Route | null = null;
 
   _paramMap = new MockParamMap();
@@ -59,6 +59,6 @@ export class MockActivatedRoute extends ActivatedRoute {
   fragment = new Observable<string>(_subscriber => {});
   data = new Observable<Data>(_subscriber => {});
   outlet = '';
-  component: Type<any> | null = null;
+  component: Type<unknown> | null = null;
   snapshot = new MockActivatedRouteSnapshot();
 }

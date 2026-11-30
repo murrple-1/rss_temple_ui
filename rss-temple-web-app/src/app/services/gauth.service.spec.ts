@@ -10,6 +10,8 @@ import {
 
 import { GAuthService } from './gauth.service';
 
+const testWindow = window as unknown as { gapi?: unknown };
+
 describe('GAuthService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -30,11 +32,11 @@ describe('GAuthService', () => {
   });
 
   afterAll(() => {
-    (window as any).gapi = undefined;
+    testWindow.gapi = undefined;
   });
 
   it('should load', () => {
-    (window as any).gapi = {
+    testWindow.gapi = {
       load: vi
         .fn()
         .mockImplementation(
@@ -50,7 +52,9 @@ describe('GAuthService', () => {
         init: vi.fn().mockImplementation(
           () =>
             ({
-              then: (onInit: (googleAuth: gapi.auth2.GoogleAuth) => any) => {
+              then: (
+                onInit: (googleAuth: gapi.auth2.GoogleAuth) => unknown,
+              ) => {
                 onInit({
                   isSignedIn: {
                     listen: (_listener: (isSignedIn: boolean) => void) => {},
@@ -60,9 +64,9 @@ describe('GAuthService', () => {
                       _listener: (currentUser: gapi.auth2.GoogleUser) => void,
                     ) => {},
                   },
-                } as any as gapi.auth2.GoogleAuth);
+                } as unknown as gapi.auth2.GoogleAuth);
               },
-            }) as any as gapi.auth2.GoogleAuth,
+            }) as unknown as gapi.auth2.GoogleAuth,
         ),
       },
     };
@@ -78,7 +82,7 @@ describe('GAuthService', () => {
     let currentUserListener:
       | ((isSignedIn: gapi.auth2.GoogleUser) => void)
       | null = null;
-    (window as any).gapi = {
+    testWindow.gapi = {
       load: vi
         .fn()
         .mockImplementation(
@@ -94,7 +98,9 @@ describe('GAuthService', () => {
         init: vi.fn().mockImplementation(
           () =>
             ({
-              then: (onInit: (googleAuth: gapi.auth2.GoogleAuth) => any) => {
+              then: (
+                onInit: (googleAuth: gapi.auth2.GoogleAuth) => unknown,
+              ) => {
                 onInit({
                   isSignedIn: {
                     listen: (listener: (isSignedIn: boolean) => void) => {
@@ -114,15 +120,16 @@ describe('GAuthService', () => {
                         isSignedInListener(true);
                       }
 
-                      const currentUser = {} as any as gapi.auth2.GoogleUser;
+                      const currentUser =
+                        {} as unknown as gapi.auth2.GoogleUser;
                       if (currentUserListener !== null) {
                         currentUserListener(currentUser);
                       }
                       resolve(currentUser);
                     }),
-                } as any as gapi.auth2.GoogleAuth);
+                } as unknown as gapi.auth2.GoogleAuth);
               },
-            }) as any as gapi.auth2.GoogleAuth,
+            }) as unknown as gapi.auth2.GoogleAuth,
         ),
       },
     };
@@ -136,7 +143,7 @@ describe('GAuthService', () => {
 
   it('should be possible to sign out', async () => {
     let isSignedInListener: ((isSignedIn: boolean) => void) | null = null;
-    (window as any).gapi = {
+    testWindow.gapi = {
       load: vi
         .fn()
         .mockImplementation(
@@ -152,7 +159,9 @@ describe('GAuthService', () => {
         init: vi.fn().mockImplementation(
           () =>
             ({
-              then: (onInit: (googleAuth: gapi.auth2.GoogleAuth) => any) => {
+              then: (
+                onInit: (googleAuth: gapi.auth2.GoogleAuth) => unknown,
+              ) => {
                 onInit({
                   isSignedIn: {
                     listen: (listener: (isSignedIn: boolean) => void) => {
@@ -169,9 +178,9 @@ describe('GAuthService', () => {
                       isSignedInListener(false);
                     }
                   },
-                } as any as gapi.auth2.GoogleAuth);
+                } as unknown as gapi.auth2.GoogleAuth);
               },
-            }) as any as gapi.auth2.GoogleAuth,
+            }) as unknown as gapi.auth2.GoogleAuth,
         ),
       },
     };

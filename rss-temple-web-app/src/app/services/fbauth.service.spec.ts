@@ -11,6 +11,11 @@ import {
 
 import { FBAuthService } from './fbauth.service';
 
+const testWindow = window as unknown as {
+  FB?: unknown;
+  fbAsyncInit: () => void;
+};
+
 describe('FBAuthService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -31,7 +36,7 @@ describe('FBAuthService', () => {
   });
 
   afterAll(() => {
-    (window as any).FB = undefined;
+    testWindow.FB = undefined;
   });
 
   it('should load', () => {
@@ -39,9 +44,7 @@ describe('FBAuthService', () => {
 
     vi.spyOn(document, 'createElement').mockImplementation(() => scriptElement);
     vi.spyOn(document, 'getElementById').mockImplementation(() => null);
-    vi.spyOn(document.head, 'appendChild').mockImplementation(
-      () => undefined as any,
-    );
+    vi.spyOn(document.head, 'appendChild').mockImplementation(node => node);
     const fbAuthService = TestBed.inject(FBAuthService);
 
     fbAuthService.load();
@@ -54,14 +57,14 @@ describe('FBAuthService', () => {
       expect.stringMatching(/\/\/connect.facebook.net\/.+?sdk\.js$/),
     );
 
-    (window as any).FB = {
+    testWindow.FB = {
       init: vi.fn(),
       AppEvents: {
         logPageView: vi.fn(),
       },
     };
 
-    (window as any).fbAsyncInit();
+    testWindow.fbAsyncInit();
 
     expect(FB.init).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -88,7 +91,7 @@ describe('FBAuthService', () => {
   });
 
   it('should be possible to sign in and succeed', async () => {
-    (window as any).FB = {
+    testWindow.FB = {
       login: vi
         .fn()
         .mockImplementation(
@@ -116,7 +119,7 @@ describe('FBAuthService', () => {
   });
 
   it('should be possible to sign in and fail', async () => {
-    (window as any).FB = {
+    testWindow.FB = {
       login: vi
         .fn()
         .mockImplementation(
@@ -150,7 +153,7 @@ describe('FBAuthService', () => {
       next: userFn,
     });
     try {
-      (window as any).FB = {
+      testWindow.FB = {
         getLoginStatus: vi
           .fn()
           .mockImplementation(

@@ -345,7 +345,9 @@ export class LoginComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.appAlertsService.appAlertDescriptor$.next({
                   autoCloseInterval: 5000,
                   canClose: true,
-                  text: "Account already exists with that email, but Google account isn't linked. To login with Google, login via another method, then link your Google account",
+                  text:
+                    "Account already exists with that email, but Google account isn't linked. " +
+                    'To login with Google, login via another method, then link your Google account',
                   type: 'danger',
                   key: null,
                 });
@@ -427,7 +429,9 @@ export class LoginComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.appAlertsService.appAlertDescriptor$.next({
                   autoCloseInterval: 5000,
                   canClose: true,
-                  text: "Account already exists with that email, but Facebook account isn't linked. To login with Facebook, login via another method, then link your Facebook account",
+                  text:
+                    "Account already exists with that email, but Facebook account isn't linked. " +
+                    'To login with Facebook, login via another method, then link your Facebook account',
                   type: 'danger',
                   key: null,
                 });

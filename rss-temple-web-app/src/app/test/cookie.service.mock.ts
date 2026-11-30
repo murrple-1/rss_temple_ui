@@ -18,10 +18,10 @@ export class MockCookieService extends CookieService {
 
   delete(
     name: string,
-    path?: string | undefined,
-    domain?: string | undefined,
-    secure?: boolean | undefined,
-    sameSite?: SameSite | undefined,
+    _path?: string | undefined,
+    _domain?: string | undefined,
+    _secure?: boolean | undefined,
+    _sameSite?: SameSite | undefined,
   ): void {
     delete this.mockConfig[name];
   }
@@ -42,23 +42,23 @@ export class MockCookieService extends CookieService {
   set(
     name: string,
     value: string,
-    expires?: number | Date | undefined,
-    path?: string | undefined,
-    domain?: string | undefined,
-    secure?: boolean | undefined,
-    sameSite?: SameSite | undefined,
-    partitioned?: boolean | undefined,
+    _expires?: number | Date | undefined,
+    _path?: string | undefined,
+    _domain?: string | undefined,
+    _secure?: boolean | undefined,
+    _sameSite?: SameSite | undefined,
+    _partitioned?: boolean | undefined,
   ): void;
   set(name: string, value: string, options?: CookieOptions | undefined): void;
   set(
     name: unknown,
     value: unknown,
-    expires?: unknown,
-    path?: unknown,
-    domain?: unknown,
-    secure?: unknown,
-    sameSite?: unknown,
-    partitioned?: unknown,
+    _expires?: unknown,
+    _path?: unknown,
+    _domain?: unknown,
+    _secure?: unknown,
+    _sameSite?: unknown,
+    _partitioned?: unknown,
   ): void {
     let name_: string;
     if (typeof name !== 'string') {
@@ -77,10 +77,10 @@ export class MockCookieService extends CookieService {
   }
 
   deleteAll(
-    path?: string | undefined,
-    domain?: string | undefined,
-    secure?: boolean | undefined,
-    sameSite?: SameSite | undefined,
+    _path?: string | undefined,
+    _domain?: string | undefined,
+    _secure?: boolean | undefined,
+    _sameSite?: SameSite | undefined,
   ): void {
     this.mockConfig = {};
   }

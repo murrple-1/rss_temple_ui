@@ -13,18 +13,12 @@ import {
   vi,
 } from 'vitest';
 
-import { ReadCounterService } from '@app/routes/main/services';
 import { AuthService, ExploreService, FeedService } from '@app/services/data';
 
 import { ExploreComponent } from './explore.component';
 
 describe('ExploreComponent', () => {
   beforeEach(async () => {
-    const mockReadCounterService = {
-      readAll: vi.fn().mockName('ReadCounterService.readAll'),
-    };
-    (mockReadCounterService as any).feedCounts$ = of({});
-
     await TestBed.configureTestingModule({
       imports: [
         FormsModule,

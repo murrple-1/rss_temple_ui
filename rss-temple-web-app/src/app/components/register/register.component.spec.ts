@@ -359,7 +359,6 @@ describe('RegisterComponent', () => {
     mockRegistrationService.register.mockReturnValue(of(undefined));
 
     const componentFixture = TestBed.createComponent(RegisterComponent);
-    const component = componentFixture.componentInstance;
     const debugElement = componentFixture.debugElement;
     componentFixture.detectChanges();
     await componentFixture.whenStable();
