@@ -1,5 +1,36 @@
 clr-header.app--header {
   background-color: var(--clr-color-action-800);
+
+  // Clarity's phone header (menu button, title, actions, overflow button)
+  // needs about 400px, so on smaller phones flex squeezed the menu button into
+  // the title and pushed the overflow button off-screen. Make it compact.
+  @media screen and (max-width: 480px) {
+    // Clarity inserts these buttons at runtime, so they need ::ng-deep.
+    ::ng-deep .header-hamburger-trigger,
+    ::ng-deep .header-overflow-trigger {
+      flex-shrink: 0;
+      width: 44px;
+    }
+
+    .branding {
+      flex-shrink: 1;
+      padding-right: 0;
+
+      > .nav-link {
+        min-width: 0;
+        padding-right: 0;
+      }
+
+      // Below about 310px there is still not enough room. Cut the title off
+      // rather than let it overlap the buttons.
+      .title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
 }
 
 .content-container ::ng-deep > ng-component {

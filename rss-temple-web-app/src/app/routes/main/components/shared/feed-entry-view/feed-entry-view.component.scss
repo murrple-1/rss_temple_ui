@@ -25,9 +25,16 @@
   }
 
   &.app--content {
+    // Long URLs and other unbroken strings in feed content would otherwise
+    // run past the card on narrow screens.
+    overflow-wrap: anywhere;
+
     & ::ng-deep img {
       display: block;
-      max-width: calc(100vw * (2 / 3));
+      // On narrow screens the card is narrower than 2/3 of the viewport, so
+      // cap at the container width too.
+      max-width: min(100%, calc(100vw * (2 / 3)));
+      height: auto;
       max-height: calc(100vh * (1 / 4));
     }
 
@@ -42,8 +49,15 @@
   }
 }
 
+// On narrow cards the buttons don't fit on one row. Wrap them rather than let
+// flex squash them, which crops their icons.
 .card-footer.app--footer {
   align-items: center;
+  flex-wrap: wrap;
+
+  > .btn {
+    flex-shrink: 0;
+  }
 }
 
 .app--is-read {
@@ -109,6 +123,18 @@
 
 .alert-action.app--yes-action {
   margin-right: 8px;
+}
+
+// Below 768px, Clarity puts an app-level alert's actions on their own
+// full-width row but keeps a 24px left margin, so the row is wider than the
+// alert and the "No" button overflows the card. Drop the margin, centre the
+// buttons under the centred text, and let them wrap in very narrow cards.
+.alert-app-level .alert-actions {
+  @media screen and (max-width: 768px) {
+    margin-left: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }
 
 .app--button-label {
