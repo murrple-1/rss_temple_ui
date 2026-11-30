@@ -2,6 +2,7 @@ import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  ElementRef,
   NgZone,
   OnDestroy,
   OnInit,
@@ -124,7 +125,21 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
   // folder open/closed state is separate, so clearing the filter restores the original state.
   visibleFeeds: CategorizedFeeds = this.categorizedFeeds;
 
-  isNavCollapsed = false;
+  private _isNavCollapsed = false;
+
+  // The filter box is hidden while the sidebar is collapsed to icons, so the filter is not applied then either.
+  // The text is kept and applies again on expand.
+  get isNavCollapsed() {
+    return this._isNavCollapsed;
+  }
+
+  set isNavCollapsed(value: boolean) {
+    this._isNavCollapsed = value;
+    this.updateVisibleFeeds();
+  }
+
+  @ViewChild('filterInput')
+  private filterInput?: ElementRef<HTMLInputElement>;
 
   readonly hasAnyFeeds = hasAnyFeeds;
 
@@ -258,12 +273,14 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
 
   clearFilter() {
     this.filterText = '';
+    // the clear button is removed once the text is empty, so keep keyboard focus in the box
+    this.filterInput?.nativeElement.focus();
   }
 
   private updateVisibleFeeds() {
     this.visibleFeeds = filterCategorizedFeeds(
       this.categorizedFeeds,
-      this.filterText,
+      this.isNavCollapsed ? '' : this.filterText,
     );
   }
 

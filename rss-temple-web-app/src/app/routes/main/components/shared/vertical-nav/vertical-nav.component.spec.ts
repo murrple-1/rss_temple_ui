@@ -306,4 +306,50 @@ describe('VerticalNavComponent', () => {
       element.querySelector('input[aria-label="Filter feeds"]'),
     ).toBeNull();
   });
+
+  it('should not filter while the sidebar is collapsed', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+    const component = fixture.componentInstance;
+    await typeFilter(fixture, 'beta');
+
+    const collapseButton =
+      element.querySelector<HTMLButtonElement>('button.nav-trigger');
+    collapseButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.isNavCollapsed).toBe(true);
+    expect(component.filterText).toBe('beta');
+    expect(component.visibleFeeds).toBe(component.categorizedFeeds);
+
+    collapseButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.isNavCollapsed).toBe(false);
+    expect(uuids(component.visibleFeeds.category[0]?.feeds)).toEqual(['b']);
+  });
+
+  it('should return focus to the filter box after clearing', async () => {
+    const fixture = await createWithData();
+    const element: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(element);
+    try {
+      await typeFilter(fixture, 'alpha');
+      const clearButton = element.querySelector<HTMLButtonElement>(
+        'button[aria-label="Clear feed filter"]',
+      );
+      clearButton?.focus();
+      clearButton?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(
+        element.querySelector('input[aria-label="Filter feeds"]'),
+      );
+    } finally {
+      element.remove();
+    }
+  });
 });
