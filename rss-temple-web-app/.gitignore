@@ -50,3 +50,6 @@ Thumbs.db
 /test-results
 debug.log
 docker-compose.override.yml
+
+# Dev-only agent login, written by tools/dev-agent-user.sh
+/.env.agent
