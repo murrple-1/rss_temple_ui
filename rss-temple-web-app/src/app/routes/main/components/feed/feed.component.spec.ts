@@ -99,6 +99,8 @@ describe('FeedComponent', () => {
           provide: FeedService,
           useValue: {
             queryAll: vi.fn().mockName('FeedService.queryAll'),
+            subscribe: vi.fn().mockName('FeedService.subscribe'),
+            unsubscribe: vi.fn().mockName('FeedService.unsubscribe'),
           },
         },
         {
@@ -224,6 +226,47 @@ describe('FeedComponent', () => {
     ).toBe(true);
     // it follows the scroll container's height, not a one-time reading
     expect(contentArea?.hasAttribute('appClientHeight')).toBe(true);
+  });
+
+  it('should announce a feed list change after unsubscribing', () => {
+    const mockFeedService = TestBed.inject(
+      FeedService,
+    ) as MockedObject<FeedService>;
+    mockFeedService.unsubscribe.mockReturnValue(of(undefined));
+    const feedsChanged = vi.fn();
+    TestBed.inject(FeedObservableService).feedsChanged.subscribe(feedsChanged);
+
+    const component = TestBed.createComponent(FeedComponent).componentInstance;
+    component.feed = {
+      feedUrl: 'http://example.com/rss.xml',
+      isSubscribed: true,
+    } as NonNullable<FeedComponent['feed']>;
+    component.onUnsubscribe();
+
+    expect(mockFeedService.unsubscribe).toHaveBeenCalledWith(
+      'http://example.com/rss.xml',
+    );
+    expect(component.feed.isSubscribed).toBe(false);
+    expect(feedsChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('should announce a feed list change after subscribing', () => {
+    const mockFeedService = TestBed.inject(
+      FeedService,
+    ) as MockedObject<FeedService>;
+    mockFeedService.subscribe.mockReturnValue(of(undefined));
+    const feedsChanged = vi.fn();
+    TestBed.inject(FeedObservableService).feedsChanged.subscribe(feedsChanged);
+
+    const component = TestBed.createComponent(FeedComponent).componentInstance;
+    component.feed = {
+      feedUrl: 'http://example.com/rss.xml',
+      isSubscribed: false,
+    } as NonNullable<FeedComponent['feed']>;
+    component.onSubscribe();
+
+    expect(component.feed.isSubscribed).toBe(true);
+    expect(feedsChanged).toHaveBeenCalledTimes(1);
   });
 
   // TODO more tests

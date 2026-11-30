@@ -50,7 +50,10 @@ import { VerticalNavComponent } from '@app/routes/main/components/shared/vertica
 import { ClientHeightDirective } from '@app/routes/main/directives/client-height.directive';
 import { InfiniteScrollDirective } from '@app/routes/main/directives/infinite-scroll.directive';
 import { InViewportDirective } from '@app/routes/main/directives/inviewport.directive';
-import { UserCategoryObservableService } from '@app/routes/main/services';
+import {
+  FeedObservableService,
+  UserCategoryObservableService,
+} from '@app/routes/main/services';
 import { AppAlertsService } from '@app/services';
 import { FeedService, UserCategoryService } from '@app/services/data';
 import { Sort } from '@app/services/data/sort.interface';
@@ -107,6 +110,7 @@ export class FeedComponent extends AbstractFeedsComponent implements OnInit {
   private feedService = inject(FeedService);
   private userCategoryService = inject(UserCategoryService);
   private userCategoryObservableService = inject(UserCategoryObservableService);
+  private feedObservableService = inject(FeedObservableService);
   private appAlertService = inject(AppAlertsService);
 
   feed: FeedImpl | null = null;
@@ -343,6 +347,8 @@ export class FeedComponent extends AbstractFeedsComponent implements OnInit {
             this.zone.run(() => {
               feed.isSubscribed = true;
             });
+
+            this.feedObservableService.feedsChanged.next();
           },
           error: error => {
             this.httpErrorService.handleError(error);
@@ -362,6 +368,8 @@ export class FeedComponent extends AbstractFeedsComponent implements OnInit {
             this.zone.run(() => {
               feed.isSubscribed = false;
             });
+
+            this.feedObservableService.feedsChanged.next();
           },
           error: error => {
             this.httpErrorService.handleError(error);

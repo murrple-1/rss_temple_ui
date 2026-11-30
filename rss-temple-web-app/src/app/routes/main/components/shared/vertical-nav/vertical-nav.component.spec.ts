@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router, RouterModule } from '@angular/router';
 import { ClarityModule } from '@clr/angular';
-import { of } from 'rxjs';
+import { defer, of } from 'rxjs';
 import {
   type MockedObject,
   beforeEach,
@@ -77,7 +77,15 @@ async function createWithData() {
 }
 
 describe('VerticalNavComponent', () => {
+  let subscribedFeeds: ReturnType<typeof feed>[];
+
   beforeEach(async () => {
+    subscribedFeeds = [
+      feed('a', 'Alpha News'),
+      feed('b', 'Beta Blog'),
+      feed('c', 'Gamma Alpha'),
+    ];
+
     await TestBed.configureTestingModule({
       imports: [
         FormsModule,
@@ -138,11 +146,10 @@ describe('VerticalNavComponent', () => {
         {
           provide: SubscribedFeedsFacadeService,
           useValue: {
-            feeds$: of([
-              feed('a', 'Alpha News'),
-              feed('b', 'Beta Blog'),
-              feed('c', 'Gamma Alpha'),
-            ]),
+            feeds$: defer(() => of(subscribedFeeds)),
+            invalidate: vi
+              .fn()
+              .mockName('SubscribedFeedsFacadeService.invalidate'),
           },
         },
       ],
@@ -220,6 +227,37 @@ describe('VerticalNavComponent', () => {
     component.clearFilter();
 
     expect(uuids(component.visibleFeeds.noCategory.feeds)).toContain('d');
+  });
+
+  it('should drop a feed after it is unsubscribed elsewhere', async () => {
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    const mockFacade = TestBed.inject(
+      SubscribedFeedsFacadeService,
+    ) as MockedObject<SubscribedFeedsFacadeService>;
+
+    subscribedFeeds = subscribedFeeds.filter(f => f.uuid !== 'a');
+    TestBed.inject(FeedObservableService).feedsChanged.next();
+    await fixture.whenStable();
+
+    expect(mockFacade.invalidate).toHaveBeenCalled();
+    expect(uuids(component.categorizedFeeds.category[0]?.feeds)).toEqual(['b']);
+  });
+
+  it('should put a re-subscribed feed back in its folder', async () => {
+    subscribedFeeds = subscribedFeeds.filter(f => f.uuid !== 'a');
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    expect(uuids(component.categorizedFeeds.category[0]?.feeds)).toEqual(['b']);
+
+    subscribedFeeds = [feed('a', 'Alpha News'), ...subscribedFeeds];
+    TestBed.inject(FeedObservableService).feedsChanged.next();
+    await fixture.whenStable();
+
+    expect(uuids(component.categorizedFeeds.category[0]?.feeds)).toEqual([
+      'a',
+      'b',
+    ]);
   });
 
   it('should keep the filter text when the sidebar is re-created', async () => {
