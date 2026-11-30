@@ -31,6 +31,7 @@ import { VerticalNavComponent } from '@app/routes/main/components/shared/vertica
 import { InfiniteScrollDirective } from '@app/routes/main/directives/infinite-scroll.directive';
 import {
   FeedEntryVoteService,
+  FeedListFilterService,
   FeedObservableService,
   ReadCounterService,
   SubscribedFeedsFacadeService,
@@ -83,6 +84,7 @@ describe('FeedComponent', () => {
         provideHttpClient(),
         FeedObservableService,
         UserCategoryObservableService,
+        FeedListFilterService,
         {
           provide: MOCK_CONFIG_SERVICE_CONFIG,
           useValue: {
