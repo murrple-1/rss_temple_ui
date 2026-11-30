@@ -238,6 +238,16 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
         },
       });
 
+    // a feed was subscribed or unsubscribed outside the nav (e.g. from the feed page)
+    this.feedObservableService.feedsChanged
+      .pipe(takeUntil(this.unsubscribe$))
+      .subscribe({
+        next: () => {
+          this.subscribedFeedsFacadeService.invalidate();
+          this.refresh();
+        },
+      });
+
     this.router.events
       .pipe(
         takeUntil(this.unsubscribe$),

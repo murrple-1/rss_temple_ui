@@ -68,6 +68,11 @@ export class SubscribedFeedsFacadeService implements OnDestroy {
       });
   }
 
+  // drops the cached list, so the next `feeds$` subscriber re-fetches it from the server
+  invalidate() {
+    this.clear();
+  }
+
   ngOnDestroy() {
     this.unsubscribe$.next();
     this.unsubscribe$.complete();
