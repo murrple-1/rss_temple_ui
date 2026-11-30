@@ -77,7 +77,12 @@ export function passwordRequirementsText(_lang: string) {
 }
 
 export function passwordRequirementsTextHtml(_lang: string) {
-  return `<span>Your password must contain</span><ul><li>6 or more characters</li><li>1 uppercase letter</li><li>1 lowercase letter</li><li>1 number</li><li>1 special character (${SpecialCharacters.join(
-    '',
-  )})</li>`.replace(/&/g, '&amp;');
+  return (
+    '<span>Your password must contain</span><ul>' +
+    '<li>6 or more characters</li>' +
+    '<li>1 uppercase letter</li>' +
+    '<li>1 lowercase letter</li>' +
+    '<li>1 number</li>' +
+    `<li>1 special character (${SpecialCharacters.join('')})</li>`
+  ).replace(/&/g, '&amp;');
 }

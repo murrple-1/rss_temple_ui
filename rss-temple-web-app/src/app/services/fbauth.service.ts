@@ -73,7 +73,7 @@ export class FBAuthService {
 
   load(id = 'fb-jssdk', language = 'en_US') {
     return new Promise<void>((resolve, reject) => {
-      (window as any).fbAsyncInit = () => {
+      (window as Window & { fbAsyncInit?: () => void }).fbAsyncInit = () => {
         FB.init({
           appId: this.appId,
           xfbml: true,

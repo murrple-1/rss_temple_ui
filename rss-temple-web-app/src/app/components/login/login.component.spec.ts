@@ -169,7 +169,6 @@ describe('LoginComponent', () => {
 
   it('should logout Google if already logged in', async () => {
     const componentFixture = TestBed.createComponent(LoginComponent);
-    const component = componentFixture.componentInstance;
 
     const gAuthService = TestBed.inject(GAuthService);
     gAuthService.signIn();
@@ -180,7 +179,6 @@ describe('LoginComponent', () => {
 
   it('should logout Facebook if already logged in', async () => {
     const componentFixture = TestBed.createComponent(LoginComponent);
-    const component = componentFixture.componentInstance;
 
     const fbAuthService = TestBed.inject(FBAuthService);
     fbAuthService.signIn();

@@ -15,7 +15,7 @@ and its own `AGENTS.md` with app-specific detail. The two apps share no code.
   root once to install the hook. It runs `prettier --write` on staged files with each app's own `.prettierrc`.
 
 CI is CircleCI only (`.circleci/config.yml`): web-app tests, djLint on the web-app templates, `prettier --check` on
-both apps, eslint on home.
+both apps, eslint on both apps.
 On `master` it pushes `murraychristopherson/rss_temple_web_app:latest` and `rss_temple_home:latest`; on tags it
 pushes `:<tag>`.
 
