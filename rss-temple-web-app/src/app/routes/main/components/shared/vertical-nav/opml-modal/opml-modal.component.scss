@@ -6,3 +6,43 @@ clr-file-input-container.clr-form-control-disabled
   .clr-file-input-clear-button {
   display: none;
 }
+
+.app--progress {
+  margin-top: 0.6rem;
+
+  .progress {
+    margin-bottom: 0.2rem;
+  }
+}
+
+.app--background-help {
+  color: var(--cds-alias-typography-color-300);
+  font-size: var(--cds-global-typography-font-size-2);
+}
+
+.app--summary-result {
+  margin-top: 0;
+}
+
+.app--failed-feeds {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin-top: 0.6rem;
+  list-style: none;
+  padding-left: 0;
+
+  li + li {
+    margin-top: 0.3rem;
+  }
+}
+
+.app--failed-feed-title,
+.app--failed-feed-url {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.app--failed-feed-url {
+  color: var(--cds-alias-typography-color-300);
+  font-size: var(--cds-global-typography-font-size-2);
+}
