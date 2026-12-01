@@ -61,7 +61,17 @@ export class OPMLModalComponent implements OnDestroy {
 
   private readonly unsubscribe$ = new Subject<void>();
 
+  // The next progress check, if one is scheduled. Cleared on destroy, because
+  // a check started after destroy would subscribe with a completed
+  // `unsubscribe$`, which never cancels it.
+  private progressCheckTimeoutId: number | null = null;
+
   ngOnDestroy() {
+    if (this.progressCheckTimeoutId !== null) {
+      window.clearTimeout(this.progressCheckTimeoutId);
+      this.progressCheckTimeoutId = null;
+    }
+
     this.result.complete();
 
     this.unsubscribe$.next();
@@ -123,6 +133,8 @@ export class OPMLModalComponent implements OnDestroy {
                     });
                   } else {
                     this.zone.run(() => {
+                      this.errorString =
+                        'Unexpected response from the server. Please try again.';
                       this.uploading = false;
                     });
                   }
@@ -174,10 +186,10 @@ export class OPMLModalComponent implements OnDestroy {
                   finishedCount: status.finishedCount,
                 };
               });
-              window.setTimeout(
-                this.checkProgress.bind(this, progressUuid),
-                this.progressCheckInterval,
-              );
+              this.progressCheckTimeoutId = window.setTimeout(() => {
+                this.progressCheckTimeoutId = null;
+                this.checkProgress(progressUuid);
+              }, this.progressCheckInterval);
               break;
             case 'finished':
               this.result.next();
@@ -188,6 +200,15 @@ export class OPMLModalComponent implements OnDestroy {
           }
         },
         error: error => {
+          // The import may still be running on the server. Unlock the modal
+          // so the user can close it, rather than leave it stuck.
+          this.zone.run(() => {
+            this.errorString =
+              'Lost track of the import. Your feeds may still be importing.';
+            this.progressStatus = null;
+            this.uploading = false;
+          });
+
           this.httpErrorService.handleError(error);
         },
       });
