@@ -109,6 +109,38 @@ describe('ReadCounterService', () => {
     await vi.waitFor(() => expect(feedCounts).toEqual({ b: 2 }));
   });
 
+  it('should load the count of a newly added feed', async () => {
+    const mockFeedService = TestBed.inject(
+      FeedService,
+    ) as MockedObject<FeedService>;
+    mockFeedService.queryAll.mockReturnValue(
+      of({
+        objects: [{ uuid: 'a', unreadCount: 3 }],
+      }),
+    );
+    const readCounterService = TestBed.inject(ReadCounterService);
+    let feedCounts: Record<string, number> | null = null;
+    readCounterService.feedCounts$.subscribe(fc => {
+      feedCounts = fc;
+    });
+
+    TestBed.inject(AuthStateService).isLoggedIn$.next(true);
+    await vi.waitFor(() => expect(feedCounts).toEqual({ a: 3 }));
+
+    // feed 'b' was added from the subscribe modal
+    mockFeedService.queryAll.mockReturnValue(
+      of({
+        objects: [
+          { uuid: 'a', unreadCount: 3 },
+          { uuid: 'b', unreadCount: 7 },
+        ],
+      }),
+    );
+    TestBed.inject(FeedObservableService).feedAdded.next({ uuid: 'b' });
+
+    await vi.waitFor(() => expect(feedCounts).toEqual({ a: 3, b: 7 }));
+  });
+
   it('should not load counts on a feed change while logged out', async () => {
     const mockFeedService = TestBed.inject(
       FeedService,

@@ -140,13 +140,14 @@
       <div class="clr-col-12">
         <span>
           @let feedCounts = feedCounts$ | async;
-          @if (feedCounts) {
-            @let feedCount = feedCounts[feed.uuid];
-            @if (feedCount !== undefined) {
-              {{ feedCount }} unread
-            } @else {
-              0 unread
-            }
+          @let feedCount = feedCounts?.[feed.uuid];
+          @if (feedCount !== undefined) {
+            {{ feedCount }} unread
+          } @else if (feed.isSubscribed) {
+            <!-- a just-added feed is not counted until the next count refresh -->
+            <clr-spinner [clrInline]="true"
+              >Counting unread entries</clr-spinner
+            >
           }
         </span>
       </div>
