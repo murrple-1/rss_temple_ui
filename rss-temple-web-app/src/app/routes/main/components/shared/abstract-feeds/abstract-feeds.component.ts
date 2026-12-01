@@ -233,7 +233,7 @@ export abstract class AbstractFeedsComponent implements OnDestroy {
                     feedEntryUuidsToClassify,
                   ),
                 ])
-              : of([[], {}])
+              : of([feedEntries.objects, {}])
           ) as Observable<[FeedEntry[], Record<string, ClassifierLabel[]>]>;
         }
         throw new Error('malformed response');
