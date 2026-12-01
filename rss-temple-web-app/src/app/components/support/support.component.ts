@@ -3,13 +3,20 @@ import {
   ClrAccordionModule,
   ClrConditionalModule,
   ClrDatagridModule,
+  ClrIconModule,
 } from '@clr/angular';
 import { z } from 'zod';
 
 import osLicenses from '@app/os-licenses.json';
 import { ConfigService } from '@app/services';
 
-const licensesText = Object.entries(osLicenses)
+interface LicenseEntry {
+  name: string;
+  license: string;
+  repository: string | null;
+}
+
+const licenses: LicenseEntry[] = Object.entries(osLicenses)
   .filter(
     ([projectName, _details]) => !projectName.includes('rss-temple-web-app'),
   )
@@ -20,20 +27,25 @@ const licensesText = Object.entries(osLicenses)
         licenses: string;
         repository?: string;
       },
-    ]) => {
-      projectName = projectName.replace(/@[\d.\-A-Za-z]+$/, '');
+    ]) => ({
+      name: projectName.replace(/@[\d.\-A-Za-z]+$/, ''),
+      license: details.licenses,
+      repository: details.repository ?? null,
+    }),
+  );
 
-      const divider = '-'.repeat(projectName.length);
+interface Hotkey {
+  key: string;
+  action: string;
+}
 
-      const parts: string[] = [`License: ${details.licenses}`];
-      if (details.repository !== undefined) {
-        parts.push(`Repository: ${details.repository}`);
-      }
-
-      return `${projectName}\n${divider}\n${parts.join('\n')}`;
-    },
-  )
-  .join('\n\n');
+const hotkeys: Hotkey[] = [
+  { key: 'J', action: 'Next article' },
+  { key: 'K', action: 'Previous article' },
+  { key: 'M', action: 'Toggle read / unread' },
+  { key: 'N', action: 'Open article in a new tab' },
+  { key: 'R', action: 'Reload the feed' },
+];
 
 const ZDonationBadge = z.object({
   href: z.url(),
@@ -50,7 +62,12 @@ interface DonationBadge {
 @Component({
   templateUrl: './support.component.html',
   styleUrls: ['./support.component.scss'],
-  imports: [ClrAccordionModule, ClrDatagridModule, ClrConditionalModule],
+  imports: [
+    ClrAccordionModule,
+    ClrDatagridModule,
+    ClrConditionalModule,
+    ClrIconModule,
+  ],
 })
 export class SupportComponent {
   readonly issueTrackerUrl: string;
@@ -60,7 +77,8 @@ export class SupportComponent {
   readonly tosUrl: string | null;
   readonly privacyPolicyUrl: string | null;
 
-  readonly licensesText = licensesText;
+  readonly licenses = licenses;
+  readonly hotkeys = hotkeys;
 
   constructor() {
     const configService = inject(ConfigService);
