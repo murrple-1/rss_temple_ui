@@ -1,5 +1,4 @@
 import { AsyncPipe, DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   ElementRef,
@@ -24,26 +23,21 @@ import {
   ClrStandaloneCdkTrapFocus,
   ClrVerticalNavModule,
 } from '@clr/angular';
-import { Observable, Subject, forkJoin, of } from 'rxjs';
-import { filter, map, mergeMap, startWith, takeUntil } from 'rxjs/operators';
+import { Subject, forkJoin } from 'rxjs';
+import { filter, map, startWith, takeUntil } from 'rxjs/operators';
 
-import {
-  InfoModalComponent,
-  openModal as openInfoModal,
-} from '@app/components/shared/info-modal/info-modal.component';
 import { compare } from '@app/libs/compare.lib';
 import { Feed, UserCategory } from '@app/models';
 import { TruncatedNumberPipe } from '@app/pipes/truncated-number.pipe';
 import {
-  ExposedFeedsModalComponent,
-  openModal as openExposedFeedsModal,
-} from '@app/routes/main/components/shared/vertical-nav/exposed-feeds-modal/exposed-feeds-modal.component';
-import {
+  OPMLImportSummary,
   OPMLModalComponent,
+  describeImportSummary,
   openModal as openOPMLModal,
 } from '@app/routes/main/components/shared/vertical-nav/opml-modal/opml-modal.component';
 import {
   SubscribeModalComponent,
+  SubscribeResult,
   openModal as openSubscribeModal,
 } from '@app/routes/main/components/shared/vertical-nav/subscribe-modal/subscribe-modal.component';
 import {
@@ -65,15 +59,12 @@ import {
   HttpErrorService,
   ModalOpenService,
 } from '@app/services';
-import { FeedService, UserCategoryService } from '@app/services/data';
+import { UserCategoryService } from '@app/services/data';
 import { Sort } from '@app/services/data/sort.interface';
 
 type UserCategoryImpl = Required<Pick<UserCategory, 'text' | 'feedUuids'>>;
 type FeedImpl = Required<
   Pick<Feed, 'uuid' | 'calculatedTitle' | 'feedUrl' | 'homeUrl'>
->;
-type FeedImpl2 = Required<
-  Pick<Feed, 'uuid' | 'title' | 'isSubscribed' | 'homeUrl' | 'isDead'>
 >;
 
 @Component({
@@ -92,8 +83,6 @@ type FeedImpl2 = Required<
     FormsModule,
     SubscribeModalComponent,
     OPMLModalComponent,
-    ExposedFeedsModalComponent,
-    InfoModalComponent,
     AsyncPipe,
     DecimalPipe,
     TruncatedNumberPipe,
@@ -102,7 +91,6 @@ type FeedImpl2 = Required<
 export class VerticalNavComponent implements OnInit, OnDestroy {
   private zone = inject(NgZone);
   private router = inject(Router);
-  private feedService = inject(FeedService);
   private userCategoryService = inject(UserCategoryService);
   private feedObservableService = inject(FeedObservableService);
   private readCounterService = inject(ReadCounterService);
@@ -165,12 +153,6 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
 
   @ViewChild(OPMLModalComponent, { static: true })
   private opmlModal?: OPMLModalComponent;
-
-  @ViewChild(ExposedFeedsModalComponent, { static: true })
-  private exposedFeedsModal?: ExposedFeedsModalComponent;
-
-  @ViewChild(InfoModalComponent, { static: true })
-  private infoModal?: InfoModalComponent;
 
   private readonly unsubscribe$ = new Subject<void>();
 
@@ -245,6 +227,15 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
         next: () => {
           this.subscribedFeedsFacadeService.invalidate();
           this.refresh();
+        },
+      });
+
+    // an OPML import finished, possibly after its modal was closed
+    this.opmlModal?.importFinished
+      .pipe(takeUntil(this.unsubscribe$))
+      .subscribe({
+        next: summary => {
+          this.opmlImportFinished(summary);
         },
       });
 
@@ -344,146 +335,49 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
       throw new Error();
     }
 
-    const exposedFeedsModal = this.exposedFeedsModal;
-    if (exposedFeedsModal === undefined) {
-      throw new Error();
-    }
-
-    const infoModal = this.infoModal;
-    if (infoModal === undefined) {
-      throw new Error();
-    }
-
     this.modalOpenService.openModal(async () => {
       const result = await openSubscribeModal(subscribeModal);
 
-      if (result === undefined) {
-        return;
+      if (result !== undefined) {
+        this.feedSubscribed(result);
       }
-
-      this.feedService
-        .lookupFeeds(result.feedUrl)
-        .pipe(takeUntil(this.unsubscribe$))
-        .subscribe({
-          next: async exposedFeeds => {
-            if (exposedFeeds.length < 1) {
-              this.modalOpenService.openModal(async () => {
-                await openInfoModal(
-                  'No feed detected',
-                  'Could not find feed exposed in supplied URL',
-                  'danger',
-                  infoModal,
-                );
-              });
-            } else if (exposedFeeds.length == 1) {
-              const onlyExposedFeed = exposedFeeds[0];
-              if (onlyExposedFeed === undefined) {
-                throw new Error('onlyExposedFeed undefined');
-              }
-              this.doFeedAdd(onlyExposedFeed.href, result.customTitle);
-            } else {
-              this.modalOpenService.openModal(async () => {
-                const result_ = await openExposedFeedsModal(
-                  exposedFeeds.map(ef => ({
-                    url: ef.href,
-                    title: ef.title,
-                  })),
-                  exposedFeedsModal,
-                );
-
-                if (result_ !== null) {
-                  this.doFeedAdd(result_, result.customTitle);
-                }
-              });
-            }
-          },
-          error: error => {
-            this.httpErrorService.handleError(error);
-          },
-        });
     });
   }
 
-  private doFeedAdd(feedUrl: string, customTitle: string | undefined) {
-    this.feedService
-      .get(feedUrl, {
-        fields: ['uuid', 'title', 'isSubscribed', 'homeUrl', 'isDead'],
-      })
-      .pipe(
-        takeUntil(this.unsubscribe$),
-        map(feed => feed as FeedImpl2),
-        map(feed => {
-          let title = feed.title.trim();
-          if (title.length < 1) {
-            title = '[No Title]';
-          }
-          feed.title = title;
+  private feedSubscribed({ feed, alreadySubscribed }: SubscribeResult) {
+    if (!alreadySubscribed) {
+      this.subscribedFeedsFacadeService.invalidate();
+      this.feedObservableService.feedAdded.next(feed);
 
-          return feed;
-        }),
-        mergeMap(_feed => {
-          let observables: [Observable<FeedImpl2>, Observable<void>];
-          if (!_feed.isSubscribed) {
-            observables = [
-              of(_feed),
-              this.feedService.subscribe(feedUrl, customTitle),
-            ];
-          } else {
-            observables = [of(_feed), of()];
-          }
-          return forkJoin(observables);
-        }),
-      )
-      .subscribe({
-        next: ([_feed]) => {
-          const feed: FeedImpl = {
-            uuid: _feed.uuid,
-            feedUrl: feedUrl,
-            calculatedTitle:
-              customTitle !== undefined ? customTitle : _feed.title,
-            homeUrl: _feed.homeUrl,
-          };
-
-          this.feedObservableService.feedAdded.next(feed);
-
-          this.zone.run(() => {
-            this.categorizedFeeds.noCategory.feeds = [
-              ...this.categorizedFeeds.noCategory.feeds,
-              {
-                uuid: feed.uuid,
-                calculatedTitle: feed.calculatedTitle,
-                feedUrl: feed.feedUrl,
-                homeUrl: feed.homeUrl,
-              },
-            ];
-            this.categorizedFeeds.noCategory.feeds.sort(
-              VerticalNavComponent.sortFeeds,
-            );
-            this.updateVisibleFeeds();
-          });
-        },
-        error: error => {
-          let errorHandled = false;
-
-          if (error instanceof HttpErrorResponse) {
-            if (error.status === 422) {
-              console.error('feed is malformed', error);
-              this.appAlertsService.appAlertDescriptor$.next({
-                autoCloseInterval: null,
-                canClose: true,
-                text: 'Feed is unable to be read. Please ensure URL points to a valid RSS/Atom feed.',
-                type: 'danger',
-                key: null,
-              });
-              errorHandled = true;
-            }
-          }
-
-          if (!errorHandled) {
-            this.httpErrorService.handleError(error);
-          }
-        },
+      this.zone.run(() => {
+        this.categorizedFeeds.noCategory.feeds = [
+          ...this.categorizedFeeds.noCategory.feeds.filter(
+            f => f.uuid !== feed.uuid,
+          ),
+          {
+            uuid: feed.uuid,
+            calculatedTitle: feed.calculatedTitle,
+            feedUrl: feed.feedUrl,
+            homeUrl: feed.homeUrl,
+          },
+        ];
+        this.categorizedFeeds.noCategory.feeds.sort(
+          VerticalNavComponent.sortFeeds,
+        );
+        this.updateVisibleFeeds();
       });
+
+      this.appAlertsService.appAlertDescriptor$.next({
+        autoCloseInterval: 5000,
+        canClose: true,
+        text: `Subscribed to “${feed.calculatedTitle}”.`,
+        type: 'info',
+        key: null,
+      });
+    }
+
+    // Opening the feed shows that it was added, and expands its folder in the sidebar.
+    void this.router.navigate(['/main/feed', feed.feedUrl]);
   }
 
   async uploadOPML() {
@@ -493,65 +387,35 @@ export class VerticalNavComponent implements OnInit, OnDestroy {
     }
 
     this.modalOpenService.openModal(async () => {
-      await openOPMLModal(opmlModal);
+      const result = await openOPMLModal(opmlModal);
 
-      this.feedObservableService.feedsChanged.next();
-
-      forkJoin([
-        this.userCategoryService
-          .queryAll({
-            fields: ['text', 'feedUuids'],
-            sort: new Sort([['text', 'ASC']]),
-            returnTotalCount: false,
-          })
-          .pipe(
-            map(response => {
-              if (response.objects !== undefined) {
-                return response.objects as UserCategoryImpl[];
-              }
-              throw new Error('malformed response');
-            }),
-          ),
-        this.feedService
-          .queryAll({
-            fields: ['uuid', 'calculatedTitle', 'feedUrl', 'homeUrl'],
-            search: 'isSubscribed:"true"',
-            sort: new Sort([['calculatedTitle', 'ASC']]),
-            returnTotalCount: false,
-          })
-          .pipe(
-            map(response => {
-              if (response.objects !== undefined) {
-                return response.objects as FeedImpl[];
-              }
-              throw new Error('malformed response');
-            }),
-            map(feeds => {
-              for (const feed of feeds) {
-                let calculatedTitle = feed.calculatedTitle.trim();
-                if (calculatedTitle.length < 1) {
-                  calculatedTitle = '[No Title]';
-                }
-                feed.calculatedTitle = calculatedTitle;
-              }
-              return feeds;
-            }),
-          ),
-      ])
-        .pipe(takeUntil(this.unsubscribe$))
-        .subscribe({
-          next: ([userCategories, feeds]) => {
-            const categorizedFeeds = VerticalNavComponent.buildCategorizedFeeds(
-              this.router.url,
-              userCategories,
-              feeds,
-            );
-            this.zone.run(() => {
-              this.categorizedFeeds = categorizedFeeds;
-              this.updateVisibleFeeds();
-            });
-          },
+      if (result.importRunning) {
+        this.appAlertsService.appAlertDescriptor$.next({
+          autoCloseInterval: 5000,
+          canClose: true,
+          text: 'Your OPML import continues in the background. You will see a message when it is done.',
+          type: 'info',
+          key: 'opml-import-running',
         });
+      }
+    });
+  }
+
+  private opmlImportFinished(summary: OPMLImportSummary) {
+    // the nav's own `feedsChanged` subscriber re-fetches the feed list and categories
+    this.feedObservableService.feedsChanged.next();
+
+    if (summary.shownInModal) {
+      return;
+    }
+
+    const hasFailures = summary.failedFeeds.length > 0;
+    this.appAlertsService.appAlertDescriptor$.next({
+      autoCloseInterval: hasFailures ? null : 5000,
+      canClose: true,
+      text: describeImportSummary(summary),
+      type: hasFailures ? 'warning' : 'info',
+      key: null,
     });
   }
 }

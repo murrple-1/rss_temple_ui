@@ -14,8 +14,6 @@ import {
   vi,
 } from 'vitest';
 
-import { InfoModalComponent } from '@app/components/shared/info-modal/info-modal.component';
-import { ExposedFeedsModalComponent } from '@app/routes/main/components/shared/vertical-nav/exposed-feeds-modal/exposed-feeds-modal.component';
 import { OPMLModalComponent } from '@app/routes/main/components/shared/vertical-nav/opml-modal/opml-modal.component';
 import { SubscribeModalComponent } from '@app/routes/main/components/shared/vertical-nav/subscribe-modal/subscribe-modal.component';
 import { FeedDescriptor } from '@app/routes/main/libs/feed-filter.lib';
@@ -26,6 +24,7 @@ import {
   SubscribedFeedsFacadeService,
   UserCategoryObservableService,
 } from '@app/routes/main/services';
+import { AppAlertsService } from '@app/services';
 import {
   FeedService,
   OPMLService,
@@ -96,8 +95,6 @@ describe('VerticalNavComponent', () => {
         VerticalNavComponent,
         SubscribeModalComponent,
         OPMLModalComponent,
-        ExposedFeedsModalComponent,
-        InfoModalComponent,
       ],
       providers: [
         FeedObservableService,
@@ -202,24 +199,15 @@ describe('VerticalNavComponent', () => {
   });
 
   it('should apply the filter to a feed added while filtering', async () => {
-    const mockFeedService = TestBed.inject(
-      FeedService,
-    ) as MockedObject<FeedService>;
-    mockFeedService.get.mockReturnValue(
-      of({
-        uuid: 'd',
-        title: 'Delta',
-        isSubscribed: false,
-        homeUrl: null,
-        isDead: false,
-      }),
-    );
-    mockFeedService.subscribe.mockReturnValue(of(undefined));
     const fixture = await createWithData();
     const component = fixture.componentInstance;
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     component.filterText = 'alpha';
-    component['doFeedAdd']('feed-d', undefined);
+    component['feedSubscribed']({
+      feed: feed('d', 'Delta'),
+      alreadySubscribed: false,
+    });
     await fixture.whenStable();
 
     expect(uuids(component.visibleFeeds.noCategory.feeds)).not.toContain('d');
@@ -227,6 +215,94 @@ describe('VerticalNavComponent', () => {
     component.clearFilter();
 
     expect(uuids(component.visibleFeeds.noCategory.feeds)).toContain('d');
+  });
+
+  it('should confirm a new subscription and open the feed', async () => {
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const alerts: string[] = [];
+    TestBed.inject(AppAlertsService).appAlertDescriptor$.subscribe(a =>
+      alerts.push(a.text),
+    );
+
+    component['feedSubscribed']({
+      feed: feed('d', 'Delta'),
+      alreadySubscribed: false,
+    });
+
+    expect(uuids(component.categorizedFeeds.noCategory.feeds)).toContain('d');
+    expect(alerts).toEqual(['Subscribed to “Delta”.']);
+    expect(navigate).toHaveBeenCalledWith(['/main/feed', 'feed-d']);
+  });
+
+  it('should open an already-subscribed feed without a toast', async () => {
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const alerts: string[] = [];
+    TestBed.inject(AppAlertsService).appAlertDescriptor$.subscribe(a =>
+      alerts.push(a.text),
+    );
+
+    component['feedSubscribed']({
+      feed: feed('a', 'Alpha News'),
+      alreadySubscribed: true,
+    });
+
+    expect(alerts).toEqual([]);
+    expect(
+      component.categorizedFeeds.noCategory.feeds.filter(f => f.uuid === 'a'),
+    ).toEqual([]);
+    expect(navigate).toHaveBeenCalledWith(['/main/feed', 'feed-a']);
+  });
+
+  it('should refresh and report an OPML import that finished in the background', async () => {
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    const alerts: { text: string; type: string }[] = [];
+    TestBed.inject(AppAlertsService).appAlertDescriptor$.subscribe(a =>
+      alerts.push({ text: a.text, type: a.type }),
+    );
+    let feedsChangedCount = 0;
+    TestBed.inject(FeedObservableService).feedsChanged.subscribe(
+      () => feedsChangedCount++,
+    );
+
+    component['opmlImportFinished']({
+      addedCount: 2,
+      failedFeeds: [{ feedUrl: 'http://example.com/rss', title: null }],
+      shownInModal: false,
+    });
+
+    expect(feedsChangedCount).toBe(1);
+    expect(alerts).toEqual([
+      {
+        text: 'OPML import finished. Subscribed to 2 new feeds. 1 feed could not be loaded: http://example.com/rss.',
+        type: 'warning',
+      },
+    ]);
+  });
+
+  it('should not toast an OPML import whose result the modal shows', async () => {
+    const fixture = await createWithData();
+    const component = fixture.componentInstance;
+    const alerts: string[] = [];
+    TestBed.inject(AppAlertsService).appAlertDescriptor$.subscribe(a =>
+      alerts.push(a.text),
+    );
+
+    component['opmlImportFinished']({
+      addedCount: 0,
+      failedFeeds: [{ feedUrl: 'http://example.com/rss', title: 'Example' }],
+      shownInModal: true,
+    });
+
+    expect(alerts).toEqual([]);
   });
 
   it('should drop a feed after it is unsubscribed elsewhere', async () => {

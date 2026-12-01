@@ -11,10 +11,21 @@ import {
 } from '@app/services/data/common.interface';
 import { createCSRFTokenFnWithService } from '@app/services/data/csrftoken.lib';
 
+const ZFailedFeed = z.object({
+  feedUrl: z.string(),
+  // the title from the OPML file, if it had one
+  title: z.string().nullable(),
+});
+
+export type FailedFeed = z.infer<typeof ZFailedFeed>;
+
 const ZProgressInterface = z.object({
   state: z.enum(['notstarted', 'started', 'finished']),
   totalCount: z.number(),
   finishedCount: z.number(),
+  // older backends do not report failures
+  failedCount: z.number().default(0),
+  failedFeeds: z.array(ZFailedFeed).default([]),
 });
 
 export type ProgressInterface = z.infer<typeof ZProgressInterface>;

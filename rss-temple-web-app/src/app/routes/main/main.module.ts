@@ -24,7 +24,6 @@ import { LabelVoteModalComponent } from '@app/routes/main/components/shared/labe
 import { LemmyShareModalComponent } from '@app/routes/main/components/shared/share-modal/lemmy-share-modal/lemmy-share-modal.component';
 import { MastodonShareModalComponent } from '@app/routes/main/components/shared/share-modal/mastodon-share-modal/mastodon-share-modal.component';
 import { ShareModalComponent } from '@app/routes/main/components/shared/share-modal/share-modal.component';
-import { ExposedFeedsModalComponent as VerticalNavExposedFeedsModalComponent } from '@app/routes/main/components/shared/vertical-nav/exposed-feeds-modal/exposed-feeds-modal.component';
 import { OPMLModalComponent as VerticalNavOPMLModalComponent } from '@app/routes/main/components/shared/vertical-nav/opml-modal/opml-modal.component';
 import { SubscribeModalComponent as VerticalNavSubscribeModalComponent } from '@app/routes/main/components/shared/vertical-nav/subscribe-modal/subscribe-modal.component';
 import { VerticalNavComponent } from '@app/routes/main/components/shared/vertical-nav/vertical-nav.component';
@@ -75,7 +74,6 @@ import {
     LabelVoteModalComponent,
     VerticalNavSubscribeModalComponent,
     VerticalNavOPMLModalComponent,
-    VerticalNavExposedFeedsModalComponent,
   ],
   providers: [
     FeedObservableService,

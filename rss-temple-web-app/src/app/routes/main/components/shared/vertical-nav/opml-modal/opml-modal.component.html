@@ -1,58 +1,104 @@
-<clr-modal
-  [clrModalOpen]="open"
-  (clrModalOpenChange)="openChanged($event)"
-  [clrModalClosable]="!uploading"
->
+<clr-modal [clrModalOpen]="open" (clrModalOpenChange)="openChanged($event)">
   <h4 class="modal-title">Upload OPML</h4>
   <div class="modal-body">
-    <clr-file-input-container>
-      <label>Choose an OPML file</label>
-      <input
-        clrFileInput
-        #opmlFileInput
-        type="file"
-        name="opml-file"
-        accept=".xml,.opml,application/xml,text/xml"
-        [disabled]="uploading"
-      />
-    </clr-file-input-container>
-    @if (uploading) {
-      <div>
-        @if (progressStatus) {
-          <span
-            >Loading new feeds ({{ progressStatus.finishedCount | number }}/{{
-              progressStatus.totalCount
-            }})…</span
-          >
-        } @else {
-          <span>Loading new feeds…</span>
-        }
-      </div>
-    }
-    @if (errorString !== null) {
-      <div class="alert alert-danger" role="alert">
+    @if (summary !== null) {
+      <p class="app--summary-result">{{ describeImportResult(summary) }}</p>
+      <div class="alert alert-warning" role="alert">
         <div class="alert-items">
           <div class="alert-item static">
             <div class="alert-icon-wrapper">
               <cds-icon
                 class="alert-icon"
-                shape="exclamation-circle"
+                shape="exclamation-triangle"
               ></cds-icon>
             </div>
-            <span class="alert-text">{{ errorString }}</span>
+            <span class="alert-text">
+              {{ summary.failedFeeds.length | number }}
+              {{ summary.failedFeeds.length === 1 ? 'feed' : 'feeds' }} could
+              not be loaded, so you were not subscribed:
+            </span>
           </div>
         </div>
       </div>
+      <ul class="app--failed-feeds">
+        @for (failedFeed of summary.failedFeeds; track failedFeed.feedUrl) {
+          <li>
+            <span class="app--failed-feed-title">{{
+              failedFeedLabel(failedFeed)
+            }}</span>
+            @if (failedFeed.title) {
+              <span class="app--failed-feed-url">{{ failedFeed.feedUrl }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <clr-file-input-container>
+        <label>Choose an OPML file</label>
+        <input
+          clrFileInput
+          #opmlFileInput
+          type="file"
+          name="opml-file"
+          accept=".xml,.opml,application/xml,text/xml"
+          [disabled]="uploading"
+          (change)="onFileChange()"
+        />
+      </clr-file-input-container>
+      @if (uploading) {
+        <div class="app--progress">
+          @if (progressStatus && progressStatus.totalCount > 0) {
+            <div class="progress">
+              <progress
+                [value]="progressStatus.finishedCount"
+                [max]="progressStatus.totalCount"
+              ></progress>
+            </div>
+            <span
+              >Importing feeds: {{ progressStatus.finishedCount | number }} of
+              {{ progressStatus.totalCount | number }}</span
+            >
+          } @else {
+            <div class="progress loop"><progress>Uploading</progress></div>
+            <span>Uploading…</span>
+          }
+          <p class="app--background-help">
+            You can close this window. The import keeps running, and you will
+            see a message when it is done.
+          </p>
+        </div>
+      }
+      @if (errorString !== null) {
+        <div class="alert alert-danger" role="alert">
+          <div class="alert-items">
+            <div class="alert-item static">
+              <div class="alert-icon-wrapper">
+                <cds-icon
+                  class="alert-icon"
+                  shape="exclamation-circle"
+                ></cds-icon>
+              </div>
+              <span class="alert-text">{{ errorString }}</span>
+            </div>
+          </div>
+        </div>
+      }
     }
   </div>
   <div class="modal-footer">
-    <button
-      type="button"
-      class="btn btn-primary"
-      (click)="finish()"
-      [disabled]="uploading"
-    >
-      Upload…
-    </button>
+    @if (summary !== null) {
+      <button type="button" class="btn btn-primary" (click)="close()">
+        Close
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="finish()"
+        [disabled]="uploading || !hasFile"
+      >
+        Upload
+      </button>
+    }
   </div>
 </clr-modal>

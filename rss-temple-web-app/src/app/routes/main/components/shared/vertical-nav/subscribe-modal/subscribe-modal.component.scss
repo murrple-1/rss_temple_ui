@@ -1,3 +1,19 @@
 .modal-body {
   padding-bottom: 0.4rem;
 }
+
+.app--choose-help {
+  margin-top: 0;
+}
+
+// each choice shows the feed title, and its URL under it so feeds with similar titles can be told apart
+.app--choice-title,
+.app--choice-url {
+  display: block;
+}
+
+.app--choice-url {
+  color: var(--cds-alias-typography-color-300);
+  font-size: var(--cds-global-typography-font-size-2);
+  overflow-wrap: anywhere;
+}

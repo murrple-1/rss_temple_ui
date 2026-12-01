@@ -1,8 +1,18 @@
 <form clrForm #subscribeForm="ngForm" (ngSubmit)="finish()">
-  <clr-modal [clrModalOpen]="open" (clrModalOpenChange)="openChanged($event)">
-    <h4 class="modal-title">Subscribe</h4>
+  <clr-modal
+    [clrModalOpen]="open"
+    (clrModalOpenChange)="openChanged($event)"
+    [clrModalClosable]="!busy"
+  >
+    <h4 class="modal-title">
+      @if (step === 'choose') {
+        Choose a Feed
+      } @else {
+        Subscribe
+      }
+    </h4>
     <div class="modal-body">
-      <fieldset>
+      <fieldset [disabled]="busy" [hidden]="step !== 'form'">
         <clr-input-container>
           <label>Feed/Site URL</label>
           <input
@@ -35,9 +45,77 @@
           >
         </clr-input-container>
       </fieldset>
+      @if (step === 'choose') {
+        <fieldset [disabled]="busy">
+          <p class="app--choose-help">
+            This site has more than one feed. Choose the one to subscribe to.
+          </p>
+          <clr-radio-container>
+            <label class="clr-sr-only">Feed</label>
+            @for (exposedFeed of exposedFeeds; track exposedFeed.url) {
+              <clr-radio-wrapper>
+                <input
+                  type="radio"
+                  clrRadio
+                  name="selectedFeedUrl"
+                  [value]="exposedFeed.url"
+                  [(ngModel)]="selectedFeedUrl"
+                />
+                <label>
+                  <span class="app--choice-title">{{ exposedFeed.title }}</span>
+                  <span class="app--choice-url">{{ exposedFeed.url }}</span>
+                </label>
+              </clr-radio-wrapper>
+            }
+          </clr-radio-container>
+        </fieldset>
+      }
+      @if (errorString !== null) {
+        <div class="alert alert-danger" role="alert">
+          <div class="alert-items">
+            <div class="alert-item static">
+              <div class="alert-icon-wrapper">
+                <cds-icon
+                  class="alert-icon"
+                  shape="exclamation-circle"
+                ></cds-icon>
+              </div>
+              <span class="alert-text">{{ errorString }}</span>
+              @if (alreadySubscribedFeed !== null) {
+                <div class="alert-actions">
+                  <button
+                    type="button"
+                    class="btn alert-action"
+                    (click)="openAlreadySubscribedFeed()"
+                  >
+                    Open Feed
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
     </div>
     <div class="modal-footer">
-      <button type="submit" class="btn btn-primary">Add</button>
+      @if (step === 'choose') {
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="busy"
+          (click)="back()"
+        >
+          Back
+        </button>
+      }
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [clrLoading]="busy"
+        [disabled]="step === 'choose' && selectedFeedUrl === null"
+      >
+        Add
+      </button>
     </div>
   </clr-modal>
 </form>
