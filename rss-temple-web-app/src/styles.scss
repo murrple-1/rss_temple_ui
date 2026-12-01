@@ -2,3 +2,10 @@
 @import '@cds/core/global.min.css';
 @import '@cds/core/styles/theme.dark.min.css';
 @import '@clr/ui/clr-ui.min.css';
+
+// Some modals wrap their <clr-modal> in a <form clrForm>, so the footer buttons can submit it.
+// Clarity pads .clr-form, and that padding stays in the layout while the modal is closed. The
+// modal itself is position: fixed, so the padding has no visible use.
+form.clr-form:has(> clr-modal) {
+  padding: 0;
+}
