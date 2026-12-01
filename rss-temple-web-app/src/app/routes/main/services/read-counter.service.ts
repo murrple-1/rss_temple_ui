@@ -8,6 +8,7 @@ import {
   firstValueFrom,
   forkJoin,
   fromEvent,
+  merge,
   of,
   race,
 } from 'rxjs';
@@ -183,7 +184,10 @@ export class ReadCounterService implements OnDestroy {
       });
 
     // a feed was subscribed or unsubscribed, so the set of counted feeds changed
-    this.feedObservableService.feedsChanged
+    merge(
+      this.feedObservableService.feedsChanged,
+      this.feedObservableService.feedAdded,
+    )
       .pipe(takeUntil(this.unsubscribe$))
       .subscribe({
         next: () => {

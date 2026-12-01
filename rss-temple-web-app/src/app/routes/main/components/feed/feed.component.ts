@@ -19,6 +19,7 @@ import {
   ClrIconModule,
   ClrInputModule,
   ClrPopoverHostDirective,
+  ClrSpinnerModule,
   ClrStopEscapePropagationDirective,
   ClrTooltipModule,
 } from '@clr/angular';
@@ -93,6 +94,7 @@ type UserCategoryImpl = Required<Pick<UserCategory, 'text'>>;
     ClrStopEscapePropagationDirective,
     ClrPopoverHostDirective,
     ClrTooltipModule,
+    ClrSpinnerModule,
     FeedEntryViewComponent,
     InViewportDirective,
     FeedsFooterComponent,
