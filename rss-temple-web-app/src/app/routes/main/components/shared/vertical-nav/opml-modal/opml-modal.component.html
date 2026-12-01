@@ -5,18 +5,17 @@
 >
   <h4 class="modal-title">Upload OPML</h4>
   <div class="modal-body">
-    <clr-input-container>
+    <clr-file-input-container>
       <label>Choose an OPML file</label>
       <input
-        clrInput
+        clrFileInput
         #opmlFileInput
-        class="form-control-file"
         type="file"
         name="opml-file"
         accept=".xml,.opml,application/xml,text/xml"
         [disabled]="uploading"
       />
-    </clr-input-container>
+    </clr-file-input-container>
     @if (uploading) {
       <div>
         @if (progressStatus) {

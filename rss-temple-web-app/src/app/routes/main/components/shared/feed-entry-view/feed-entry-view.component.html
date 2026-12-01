@@ -21,13 +21,15 @@
     </div>
     <div class="card-block">
       <div class="card-text">
-        <p class="p4 app--creator">
+        <p cds-text="secondary semibold" class="app--creator">
           From <a [attr.href]="feed.homeUrl">{{ feed.calculatedTitle }}</a>
           @if (feedEntry.authorName !== null) {
             &nbsp;by {{ feedEntry.authorName }}
           }
         </p>
-        <p class="p7 app--date">{{ feedEntry.publishedAt | dateFormat }}</p>
+        <p cds-text="smallcaption" class="app--date">
+          {{ feedEntry.publishedAt | dateFormat }}
+        </p>
       </div>
       @if (
         !isClassifierLabelDismissed &&

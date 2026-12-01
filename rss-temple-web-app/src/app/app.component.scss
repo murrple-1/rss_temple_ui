@@ -1,5 +1,5 @@
 clr-header.app--header {
-  background-color: var(--clr-color-action-800);
+  --clr-header-bg-color: var(--cds-global-color-blue-800);
 
   // Clarity's phone header (menu button, title, actions, overflow button)
   // needs about 400px, so on smaller phones flex squeezed the menu button into

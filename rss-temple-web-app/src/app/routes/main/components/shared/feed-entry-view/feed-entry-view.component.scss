@@ -44,7 +44,7 @@
     }
 
     & ::ng-deep a:not([href]) {
-      color: var(--clr-p1-color, hsl(198, 0%, 40%));
+      color: var(--cds-alias-typography-color-450);
     }
   }
 }
@@ -60,23 +60,12 @@
   }
 }
 
+// Clarity's shaded container colour: darker than the card in the light theme,
+// lighter in the dark theme.
 .app--is-read {
-  .card-header {
-    background-color: rgba(0, 0, 0, 0.1);
-  }
-
+  .card-header,
   .card-block {
-    background-color: rgba(0, 0, 0, 0.08);
-  }
-}
-
-:host-context(body[cds-theme='dark']) .app--is-read {
-  .card-header {
-    background-color: rgba(255, 255, 255, 0.1);
-  }
-
-  .card-block {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--cds-alias-object-container-background-shade);
   }
 }
 

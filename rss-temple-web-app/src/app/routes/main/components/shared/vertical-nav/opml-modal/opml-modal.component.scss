@@ -1,0 +1,8 @@
+// Clarity's clear (X) button has no disabled state, so it would stay usable
+// during an upload. Hide it while the container is disabled. Clarity renders
+// the button itself, so it needs ::ng-deep.
+clr-file-input-container.clr-form-control-disabled
+  ::ng-deep
+  .clr-file-input-clear-button {
+  display: none;
+}
