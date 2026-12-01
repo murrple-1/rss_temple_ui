@@ -5,7 +5,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ClarityModule } from '@clr/angular';
 import { ShareButtonDirective } from 'ngx-sharebuttons';
-import { of } from 'rxjs';
+import { Observable, firstValueFrom, of } from 'rxjs';
 import {
   type MockedObject,
   beforeEach,
@@ -128,6 +128,9 @@ describe('FeedsComponent', () => {
           provide: ClassifierLabelService,
           useValue: {
             getAll: vi.fn().mockName('ClassifierLabelService.getAll'),
+            getAllByEntry: vi
+              .fn()
+              .mockName('ClassifierLabelService.getAllByEntry'),
           },
         },
         {
@@ -152,6 +155,10 @@ describe('FeedsComponent', () => {
           provide: FeedEntryService,
           useValue: {
             query: vi.fn().mockName('FeedEntryService.query'),
+            createStableQuery: vi
+              .fn()
+              .mockName('FeedEntryService.createStableQuery'),
+            stableQuery: vi.fn().mockName('FeedEntryService.stableQuery'),
             readSome: vi.fn().mockName('FeedEntryService.readSome'),
             unreadSome: vi.fn().mockName('FeedEntryService.unreadSome'),
           },
@@ -182,6 +189,49 @@ describe('FeedsComponent', () => {
     expect(component).toBeTruthy();
     componentFixture.detectChanges();
     await componentFixture.whenStable();
+  });
+
+  it('should keep the loaded entries when none need a label vote', async () => {
+    const mockFeedEntryService = TestBed.inject(
+      FeedEntryService,
+    ) as MockedObject<FeedEntryService>;
+    mockFeedEntryService.createStableQuery.mockReturnValue(of('token'));
+    mockFeedEntryService.stableQuery.mockReturnValue(
+      of({
+        objects: [
+          { uuid: 'e1', title: 'One', authorName: null, content: '' },
+          { uuid: 'e2', title: 'Two', authorName: null, content: '' },
+        ],
+      }),
+    );
+    const mockFeedEntryVoteService = TestBed.inject(
+      FeedEntryVoteService,
+    ) as MockedObject<FeedEntryVoteService>;
+    mockFeedEntryVoteService.shouldForceLabelVote.mockReturnValue(false);
+
+    const componentFixture = TestBed.createComponent(FeedsComponent);
+    const component = componentFixture.componentInstance;
+    component.feeds = [
+      {
+        uuid: 'f1',
+        feedUrl: 'http://example.com/rss.xml',
+        homeUrl: null,
+        calculatedTitle: 'Feed',
+      },
+    ];
+
+    const feedEntries = await firstValueFrom(
+      (
+        component as unknown as {
+          getFeedEntries(): Observable<{ uuid: string }[]>;
+        }
+      ).getFeedEntries(),
+    );
+
+    expect(feedEntries.map(fe => fe.uuid)).toEqual(['e1', 'e2']);
+    expect(
+      TestBed.inject(ClassifierLabelService).getAllByEntry,
+    ).not.toHaveBeenCalled();
   });
 
   it('should render the jump spacer last in the scroll container', async () => {
