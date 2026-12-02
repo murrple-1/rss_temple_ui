@@ -30,7 +30,8 @@ pushes `:<tag>`.
 
 ## Do not
 
-- Create git tags. A tag is a release, and CI publishes it to Docker Hub.
+- Create git tags. A tag is a release, and CI publishes it to Docker Hub. To make a release, use the `release`
+  skill (`.claude/skills/release/SKILL.md`). It creates the tag only after the user approves.
 - Edit a `yarn.lock` by hand. Run `yarn install` or `yarn add` in that app.
 - Run `yarn install` at the root expecting it to install the apps. It only installs the hook tooling.
 
