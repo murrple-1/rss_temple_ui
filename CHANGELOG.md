@@ -12,8 +12,8 @@ All notable changes to the RSS Temple web app and landing site. The format is ba
 
 Both images now run as non-root users, and the home site has a new env var. The steps for an Ansible deploy are
 in the "Upgrading" notes of the
-[collection's CHANGELOG](https://github.com/murrple-1/ansible-collection-rss-temple/blob/main/CHANGELOG.md). They
-are still under its `[Unreleased]`, so they come with the next collection release.
+[collection's CHANGELOG](https://github.com/murrple-1/ansible-collection-rss-temple/blob/main/CHANGELOG.md), in
+its 3.0.0 section. Collection 3.0.0 is not released yet (murrple-1/ansible-collection-rss-temple#19).
 
 - Web app: the container runs as the non-root `caddy` user. Caddy state volumes (`/data`, `/config`) that were
   created by an older, root image stay owned by `root`, and Caddy cannot write to them. Remove those volumes and
