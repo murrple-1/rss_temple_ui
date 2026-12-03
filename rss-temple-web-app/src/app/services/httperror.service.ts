@@ -37,6 +37,14 @@ export class HttpErrorService {
           key = 'throttled';
           break;
         }
+        case 504: {
+          // The API returns 504 when a query runs past its SQL time limit, and
+          // a proxy in front of it can return one too
+          errorMessage =
+            'The server took too long to respond. If you were searching, try a narrower search';
+          key = 'timeout';
+          break;
+        }
       }
     }
 

@@ -137,6 +137,32 @@ describe('HttpErrorService', () => {
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
   });
 
+  it('should handle "timeout" HttpErrorResponses', async () => {
+    const httpErrorService = TestBed.inject(HttpErrorService);
+    const appAlertService = TestBed.inject(AppAlertsService);
+
+    const response = new HttpErrorResponse({
+      status: 504,
+    });
+
+    const emitPromise = new Promise<AppAlertDescriptor>(resolve => {
+      appAlertService.appAlertDescriptor$.pipe(take(1)).subscribe({
+        next: event => {
+          resolve(event);
+        },
+      });
+    });
+
+    httpErrorService.handleError(response);
+    await expect(emitPromise).resolves.toEqual({
+      autoCloseInterval: 5000,
+      canClose: true,
+      text: 'The server took too long to respond. If you were searching, try a narrower search',
+      type: 'danger',
+      key: 'timeout',
+    });
+  });
+
   it('should handle arbitrary errors', async () => {
     const httpErrorService = TestBed.inject(HttpErrorService);
     const appAlertService = TestBed.inject(AppAlertsService);
