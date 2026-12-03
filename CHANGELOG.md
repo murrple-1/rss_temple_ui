@@ -6,6 +6,12 @@ All notable changes to the RSS Temple web app and landing site. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- Web app: an HTTP 504 response now shows "The server took too long to respond. If you were searching, try a
+  narrower search" instead of "Unknown Error". The backend returns 504 when a search runs past its SQL time
+  limit (`APP_QUERY_STATEMENT_TIMEOUT_MS`).
+
 ## [0.10.0] - 2026-12-02
 
 ### Upgrading from 0.9.2
