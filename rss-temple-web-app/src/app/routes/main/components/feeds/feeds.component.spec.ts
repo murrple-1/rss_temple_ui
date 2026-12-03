@@ -17,6 +17,7 @@ import {
 
 import { InfoModalComponent } from '@app/components/shared/info-modal/info-modal.component';
 import { ReportFeedModalComponent } from '@app/routes/main/components/feed/report-feed-modal/report-feed-modal.component';
+import { LoadingState } from '@app/routes/main/components/shared/abstract-feeds/abstract-feeds.component';
 import { ReportFeedEntryModalComponent } from '@app/routes/main/components/shared/feed-entry-view/report-feed-entry-modal/report-feed-entry-modal.component';
 import { FeedsFooterComponent } from '@app/routes/main/components/shared/feeds-footer/feeds-footer.component';
 import { LabelVoteModalComponent } from '@app/routes/main/components/shared/label-vote-modal/label-vote-modal.component';
@@ -411,5 +412,34 @@ describe('FeedsComponent', () => {
       views[2] as never,
     );
     expect(component.focusedFeedEntryView).toBe(views[2]);
+  });
+
+  it('should offer read entries only when subscribed feeds have no unread entries', () => {
+    const component = TestBed.createComponent(FeedsComponent).componentInstance;
+    component.feeds = [{} as FeedsComponent['feeds'][number]];
+    component.feedEntries = [];
+    component.loadingState = LoadingState.NoMoreToLoad;
+    component.favoritesOnly = false;
+    component.showRead = false;
+    expect(component.canOfferShowRead).toBe(true);
+
+    component.showRead = true;
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.showRead = false;
+    component.favoritesOnly = true;
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.favoritesOnly = false;
+    component.loadingState = LoadingState.IsLoading;
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.loadingState = LoadingState.NoMoreToLoad;
+    component.feedEntries = [{} as FeedsComponent['feedEntries'][number]];
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.feedEntries = [];
+    component.feeds = [];
+    expect(component.canOfferShowRead).toBe(false);
   });
 });

@@ -71,6 +71,19 @@
       ></app-feeds-footer>
     </div>
   </div>
+  @if (canOfferShowRead) {
+    <div class="clr-row">
+      <div class="clr-col-12 app--empty-show-read">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          (click)="onShowReadChange(true)"
+        >
+          Show Previously Read and Archived Entries
+        </button>
+      </div>
+    </div>
+  }
   <!-- room below the list, so a keyboard jump can bring the last entries to the top -->
   <div
     class="app--jump-spacer"

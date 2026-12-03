@@ -18,6 +18,7 @@ import {
 import { InfoModalComponent } from '@app/components/shared/info-modal/info-modal.component';
 import { ReportFeedModalComponent } from '@app/routes/main/components/feed/report-feed-modal/report-feed-modal.component';
 import { UserCategoriesModalComponent } from '@app/routes/main/components/feed/user-categories-modal/user-categories-modal.component';
+import { LoadingState } from '@app/routes/main/components/shared/abstract-feeds/abstract-feeds.component';
 import { ReportFeedEntryModalComponent } from '@app/routes/main/components/shared/feed-entry-view/report-feed-entry-modal/report-feed-entry-modal.component';
 import { FeedsFooterComponent } from '@app/routes/main/components/shared/feeds-footer/feeds-footer.component';
 import { LabelVoteModalComponent } from '@app/routes/main/components/shared/label-vote-modal/label-vote-modal.component';
@@ -265,6 +266,32 @@ describe('FeedComponent', () => {
 
     expect(component.feed.isSubscribed).toBe(true);
     expect(feedsChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('should offer read entries only when a loaded feed has no unread entries', () => {
+    const component = TestBed.createComponent(FeedComponent).componentInstance;
+    component.feed = {
+      feedUrl: 'http://example.com/rss.xml',
+    } as NonNullable<FeedComponent['feed']>;
+    component.feedEntries = [];
+    component.loadingState = LoadingState.NoMoreToLoad;
+    component.showRead = false;
+    expect(component.canOfferShowRead).toBe(true);
+
+    component.showRead = true;
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.showRead = false;
+    component.loadingState = LoadingState.IsLoading;
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.loadingState = LoadingState.NoMoreToLoad;
+    component.feedEntries = [{} as FeedComponent['feedEntries'][number]];
+    expect(component.canOfferShowRead).toBe(false);
+
+    component.feedEntries = [];
+    component.feed = null;
+    expect(component.canOfferShowRead).toBe(false);
   });
 
   // TODO more tests
