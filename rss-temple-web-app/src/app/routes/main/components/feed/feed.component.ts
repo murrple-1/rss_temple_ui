@@ -44,7 +44,10 @@ import {
 } from '@app/routes/main/components/shared/abstract-feeds/abstract-feeds.component';
 import { FeedEntryViewComponent } from '@app/routes/main/components/shared/feed-entry-view/feed-entry-view.component';
 import { ReportFeedEntryModalComponent } from '@app/routes/main/components/shared/feed-entry-view/report-feed-entry-modal/report-feed-entry-modal.component';
-import { FeedsFooterComponent } from '@app/routes/main/components/shared/feeds-footer/feeds-footer.component';
+import {
+  FeedsFooterComponent,
+  State as FeedsFooterState,
+} from '@app/routes/main/components/shared/feeds-footer/feeds-footer.component';
 import { LabelVoteModalComponent } from '@app/routes/main/components/shared/label-vote-modal/label-vote-modal.component';
 import { ShareModalComponent } from '@app/routes/main/components/shared/share-modal/share-modal.component';
 import { VerticalNavComponent } from '@app/routes/main/components/shared/vertical-nav/vertical-nav.component';
@@ -134,6 +137,15 @@ export class FeedComponent extends AbstractFeedsComponent implements OnInit {
     } else {
       return [];
     }
+  }
+
+  /** The feed loaded, but has no unread entries to show, while read ones are hidden. */
+  get canOfferShowRead() {
+    return (
+      this.feed !== null &&
+      !this.showRead &&
+      this.feedsFooterState === FeedsFooterState.IsEmpty
+    );
   }
 
   get feedCounts$() {
