@@ -32,7 +32,7 @@ workflows:
       - djlint_web_app
 
 orbs:
-  codecov: codecov/codecov@6.0.0
+  codecov: codecov/codecov@6.1.0
 
 jobs:
   build_web_app_latest:
