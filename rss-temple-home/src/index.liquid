@@ -1,48 +1,41 @@
-<header class="app--garden app--hero" data-garden="hero">
-  <canvas aria-hidden="true"></canvas>
-  <div class="app--wrap">
-    {% render "nav", env: env %}
-    <div class="app--garden-copy">
+<main>
+  <section class="app--hero">
+    <div class="app--garden app--hero-garden" data-garden="hero">
+      <canvas aria-hidden="true"></canvas>
+      <span class="app--hero-mark" aria-hidden="true" lang="ja">静</span>
+      <span class="app--px app--caption app--caption-top" aria-hidden="true">fig. 01 — one stone, one feed</span>
+    </div>
+    <div class="app--hero-copy">
       <h1>A quiet place. <span>Read what you choose.</span></h1>
       <p>
         RSS Temple collects the sites you follow and shows you what's new. No
         ads, no ranking, no noise.
       </p>
-      <a class="app--btn" href="{{ env.web_app_url }}">Begin</a>
-    </div>
-  </div>
-</header>
-<main>
-  <section class="app--path" id="how-it-works">
-    <div class="app--wrap">
-      <h2>How it works</h2>
-      <ol>
-        <li>
-          <span class="app--step" aria-hidden="true"><span>1</span></span>
-          <h3>Follow</h3>
-          <p>Add any site. We'll find its feed.</p>
-        </li>
-        <li>
-          <span class="app--step" aria-hidden="true"><span>2</span></span>
-          <h3>Wait</h3>
-          <p>New posts arrive on their own.</p>
-        </li>
-        <li>
-          <span class="app--step" aria-hidden="true"><span>3</span></span>
-          <h3>Read</h3>
-          <p>One at a time, until there are none left.</p>
-        </li>
-      </ol>
+      <div class="app--loader" aria-hidden="true">
+        <span class="app--px">loading garden … 100%</span>
+        <span class="app--loader-bar"><span></span></span>
+      </div>
+      <a class="app--enter" href="{{ env.web_app_url }}">enter &gt;</a>
     </div>
   </section>
-  <section class="app--closing">
-    <div class="app--wrap">
-      <blockquote>
-        The news will keep coming. Your attention doesn't have to.
-      </blockquote>
-      <a class="app--btn app--btn-sun" href="{{ env.web_app_url }}"
-        >Open RSS Temple</a
-      >
-    </div>
+  <section aria-labelledby="how-it-works">
+    <h2 class="app--visually-hidden" id="how-it-works">How it works</h2>
+    <ol class="app--steps">
+      <li>
+        <span class="app--step-num" aria-hidden="true">01</span>
+        <h3>Follow</h3>
+        <p>Add any site. We'll find its feed.</p>
+      </li>
+      <li>
+        <span class="app--step-num" aria-hidden="true">02</span>
+        <h3>Wait</h3>
+        <p>New posts arrive on their own.</p>
+      </li>
+      <li>
+        <span class="app--step-num" aria-hidden="true">03</span>
+        <h3>Read</h3>
+        <p>One at a time, until there are none left.</p>
+      </li>
+    </ol>
   </section>
 </main>

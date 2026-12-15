@@ -1,14 +1,7 @@
 <header class="app--garden app--page-head" data-garden="page">
   <canvas aria-hidden="true"></canvas>
-  <div class="app--wrap">
-    {% render "nav", env: env %}
-    <div class="app--garden-copy">
-      <h1>Contact</h1>
-    </div>
-  </div>
+  <h1>Contact</h1>
 </header>
 <main class="app--legal-page">
-  <div class="app--wrap">
-    {{ 'contact.html' | customHtml: default_content }}
-  </div>
+  {{ 'contact.html' | customHtml: default_content }}
 </main>

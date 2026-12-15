@@ -12,6 +12,12 @@ All notable changes to the RSS Temple web app and landing site. The format is ba
   narrower search" instead of "Unknown Error". The backend returns 504 when a search runs past its SQL time
   limit (`APP_QUERY_STATEMENT_TIMEOUT_MS`).
 
+### Changed
+
+- Home: a new look in the style of an early-2000s Flash-era site. Every page is one small framed box with 1px
+  rules and pixel-font labels. The home page has a raked-sand panel where one stone sends out ripples. The body
+  font is now Verdana, and the site no longer loads Zen Kaku Gothic New from Google Fonts.
+
 ## [0.10.0] - 2026-12-02
 
 ### Upgrading from 0.9.2

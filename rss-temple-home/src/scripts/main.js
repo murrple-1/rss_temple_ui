@@ -1,9 +1,9 @@
 // Draws the raked-sand gardens behind `[data-garden]` sections: straight rake
 // lines, broken around stones, with ripples slowly drifting outward from each
-// stone. Each stone stands for a feed; the ripples are new posts arriving.
+// stone. Each stone stands for a feed; the ripples are new posts arriving. The
+// home garden's stone also sends out one ember ring at a time.
 
 const RING = 9;
-const WIDE = 960;
 const FRAME_MS = 1000 / 30;
 const RIPPLE_PERIOD_S = 8;
 
@@ -25,35 +25,17 @@ function readPalette() {
   };
 }
 
-function placeStones(kind, w, h, copy) {
+function placeStones(kind, w, h) {
   if (kind === "page") {
     if (w < 560) {
       return [];
     }
-    const stones = [
-      { x: w - Math.max(90, w * 0.14), y: h * 0.56, r: 22, sun: true }
-    ];
-    if (w >= 900) {
-      stones.push({ x: w * 0.68, y: h * 0.74, r: 12 });
-    }
-    return stones;
+    return [{ x: w - Math.max(70, w * 0.12), y: h * 0.5, r: 14, sun: true }];
   }
 
-  if (w >= WIDE) {
-    const left = copy.right + 40;
-    const cx = (left + w) / 2;
-    const s = Math.min(w, 1400) / 1400;
-    return [
-      { x: cx + 20 * s, y: h * 0.4, r: 70 * s + 18, sun: true },
-      { x: cx + 170 * s, y: h * 0.78, r: 32 * s + 10 },
-      { x: cx - 150 * s, y: h * 0.8, r: 22 * s + 8 }
-    ];
-  }
-
-  return [
-    { x: w * 0.7, y: h - 120, r: 36, sun: true },
-    { x: w * 0.24, y: h - 70, r: 18 }
-  ];
+  // Home: one dark stone a little left of centre, with an ember ripple.
+  const r = Math.max(18, Math.min(w, h) * 0.11);
+  return [{ x: w * 0.38, y: h * 0.5, r, pulse: true }];
 }
 
 function drawGarden(garden, t) {
@@ -75,12 +57,8 @@ function drawGarden(garden, t) {
   }
 
   if (!garden.stones) {
-    const outer = garden.el.getBoundingClientRect();
-    const copyRect = garden.copy.getBoundingClientRect();
-    garden.stones = placeStones(garden.kind, w, h, {
-      right: copyRect.right - outer.left
-    });
-    garden.rings = w < 560 ? 4 : 6;
+    garden.stones = placeStones(garden.kind, w, h);
+    garden.rings = garden.kind === "page" ? 3 : 5;
   }
 
   const { stones, rings } = garden;
@@ -132,6 +110,17 @@ function drawGarden(garden, t) {
   }
   ctx.globalAlpha = 1;
 
+  // One ember ring that swells out from each pulsing stone and fades.
+  for (const st of stones.filter((s) => s.pulse)) {
+    const reach = RING * rings + 30;
+    ctx.globalAlpha = 0.9 * (1 - phase);
+    ctx.strokeStyle = palette.ember;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.r + 4 + reach * phase, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
   for (const st of stones) {
     const g = ctx.createRadialGradient(
       st.x - st.r * 0.3,
@@ -161,7 +150,6 @@ document.addEventListener("DOMContentLoaded", () => {
     el,
     kind: el.dataset.garden,
     canvas: el.querySelector("canvas"),
-    copy: el.querySelector(".app--garden-copy"),
     visible: true,
     stones: null,
     rings: 6

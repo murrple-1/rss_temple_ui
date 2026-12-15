@@ -8,32 +8,40 @@ layout: base.liquid
     </symbol>
   </defs>
 </svg>
-{{ content }}
-<footer class="app--footer">
-  <div class="app--wrap">
-    <ul>
-      <li><a href="/contact/">Contact</a></li>
-      <li><a href="/tos/">Terms of Service</a></li>
-      <li><a href="/privacy/">Privacy Policy</a></li>
-    </ul>
-    <ul class="app--social">
-      {% if env.fb_url %}
-        <li>
-          <a href="{{ env.fb_url }}" rel="me" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
-        </li>
-      {% endif %}
-      {% if env.twitter_x_url %}
-        <li>
-          <a href="{{ env.twitter_x_url }}" rel="me" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
-        </li>
-      {% endif %}
-      {% if env.insta_url %}
-        <li>
-          <a href="{{ env.insta_url }}" rel="me" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-        </li>
-      {% endif %}
-    </ul>
-    <p>&copy; RSS Temple {{ "now" | date: "%Y" }}. All Rights Reserved.</p>
+<div class="app--stage">
+  <div class="app--frame">
+    {% render "nav", env: env %}
+    {{ content }}
+    <footer class="app--footer">
+      <ul>
+        <li><a href="/contact/">contact</a></li>
+        <li><a href="/tos/">terms of service</a></li>
+        <li><a href="/privacy/">privacy policy</a></li>
+      </ul>
+      <ul class="app--social">
+        {% if env.fb_url %}
+          <li>
+            <a href="{{ env.fb_url }}" rel="me" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
+          </li>
+        {% endif %}
+        {% if env.twitter_x_url %}
+          <li>
+            <a href="{{ env.twitter_x_url }}" rel="me" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
+          </li>
+        {% endif %}
+        {% if env.insta_url %}
+          <li>
+            <a href="{{ env.insta_url }}" rel="me" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+          </li>
+        {% endif %}
+      </ul>
+      <p>&copy; RSS Temple {{ "now" | date: "%Y" }}. All Rights Reserved.</p>
+    </footer>
   </div>
-</footer>
+  {% if show_coda %}
+    <div class="app--coda">
+      <p>The news will keep coming. Your attention doesn't have to.</p>
+    </div>
+  {% endif %}
+</div>
 <script type="module" src="/scripts/main.min.js"></script>
