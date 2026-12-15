@@ -6,14 +6,16 @@
       <span class="app--px app--caption app--caption-top" aria-hidden="true">fig. 01 — one stone, one feed</span>
     </div>
     <div class="app--hero-copy">
-      <h1>A quiet place. <span>Read what you choose.</span></h1>
+      <h1>A quiet place. <span>Read what <em>you</em> choose.</span></h1>
       <p>
         RSS Temple collects the sites you follow and shows you what's new. No
         ads, no ranking, no noise.
       </p>
       <div class="app--loader" aria-hidden="true">
-        <span class="app--px">loading garden … 100%</span>
-        <span class="app--loader-bar"><span></span></span>
+        <span class="app--px"
+          >loading garden … <span data-loader-pct>100</span>%</span
+        >
+        <span class="app--loader-bar"><span data-loader-fill></span></span>
       </div>
       <a class="app--enter" href="{{ env.web_app_url }}">enter &gt;</a>
     </div>

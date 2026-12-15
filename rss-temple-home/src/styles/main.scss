@@ -28,6 +28,15 @@ $sun: #f69537;
   --enter-bg: #2e2c2a;
   --enter-ink: #{$sun};
   --watermark: rgba(46, 44, 42, 0.07);
+  // The web app's blue (Clarity's interaction colour), for things that move:
+  // the loading bar and every other pulse of the home stone. The app pairs
+  // hsl(198, 100%, 78%) on dark with this deeper shade on light.
+  --signal: hsl(198, 100%, 34%);
+  // The home stone when it pulses blue, lit like the orange one. The same in
+  // both schemes.
+  --signal-highlight: hsl(198, 100%, 78%);
+  --signal-mid: hsl(198, 100%, 52%);
+  --signal-deep: hsl(198, 100%, 34%);
 
   // Read by the garden script.
   --sand-line: rgba(60, 55, 50, 0.22);
@@ -60,6 +69,7 @@ $sun: #f69537;
     --enter-bg: #{$sun};
     --enter-ink: #1f1e1c;
     --watermark: rgba(235, 231, 225, 0.05);
+    --signal: hsl(198, 100%, 78%);
     --sand-line: rgba(220, 210, 195, 0.14);
     --stone-light: #57524d;
     --stone-dark: #2a2826;
@@ -113,7 +123,7 @@ h3 {
 
 .app--px {
   font-family: var(--pixel);
-  font-size: 8px;
+  font-size: 10px;
   line-height: 1.6;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -153,24 +163,26 @@ h3 {
   .app--brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-height: 32px;
     color: var(--ink);
     text-decoration: none;
-    font-family: var(--pixel);
-    font-size: 10px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
+    font-family: var(--body);
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 0.01em;
 
     svg {
-      width: 20px;
-      height: 20px;
+      width: 28px;
+      height: 28px;
       flex: none;
     }
   }
 
   .app--brand-mark {
     white-space: pre;
+    font-weight: normal;
+    color: var(--ink-soft);
   }
 
   .app--brand-sep {
@@ -186,7 +198,7 @@ h3 {
   color: var(--ink);
   text-decoration: none;
   font-family: var(--pixel);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
 
@@ -302,22 +314,8 @@ h3 {
   span {
     display: block;
     height: 100%;
-    background: var(--ember);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    span {
-      animation: app--load 2.5s ease-out both;
-    }
-  }
-}
-
-@keyframes app--load {
-  from {
-    width: 0;
-  }
-  to {
     width: 100%;
+    background: var(--signal);
   }
 }
 
@@ -331,7 +329,7 @@ h3 {
   color: var(--enter-ink);
   text-decoration: none;
   font-family: var(--pixel);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 3px;
   text-transform: uppercase;
 
@@ -369,7 +367,7 @@ h3 {
   h3 {
     margin: 6px 0 2px;
     font-family: var(--pixel);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 400;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -414,7 +412,7 @@ h3 {
   border-top: 1px solid var(--frame);
   color: var(--ink-soft);
   font-family: var(--pixel);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1px;
   text-transform: uppercase;
 
@@ -475,6 +473,6 @@ h3 {
   .app--px {
     font-family: var(--pixel);
     font-style: normal;
-    font-size: 8px;
+    font-size: 10px;
   }
 }
