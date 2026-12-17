@@ -5,6 +5,7 @@ export default function () {
     description:
       "RSS Temple is a calm, ad-free RSS feed reader. Follow any site and new posts arrive on their own. No ads, no ranking, no noise.",
     head_custom_filename: "index.head.html",
-    json_ld_website: true
+    json_ld_website: true,
+    show_coda: true
   };
 }

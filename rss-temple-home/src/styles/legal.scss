@@ -1,7 +1,7 @@
 .app--legal-page {
-  flex: 1;
-  background: var(--sand-raised);
-  padding-block: clamp(40px, 7vw, 80px);
+  padding: 24px 22px 32px;
+  font-size: 13px;
+  line-height: 1.65;
 }
 
 .app--legal {
@@ -11,6 +11,7 @@
     font-family: var(--display);
     font-weight: 600;
     font-size: 1.4rem;
+    color: var(--ink);
     margin: 2em 0 0.4em;
 
     &:first-child {
@@ -20,6 +21,7 @@
 
   h3 {
     font-size: 1.05rem;
+    color: var(--ink);
     margin: 1.6em 0 0.3em;
   }
 

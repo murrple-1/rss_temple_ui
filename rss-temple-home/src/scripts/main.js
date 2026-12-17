@@ -1,11 +1,16 @@
 // Draws the raked-sand gardens behind `[data-garden]` sections: straight rake
 // lines, broken around stones, with ripples slowly drifting outward from each
-// stone. Each stone stands for a feed; the ripples are new posts arriving.
+// stone. Each stone stands for a feed; the ripples are new posts arriving. The
+// home garden's stone pulses, alternating orange and blue, and each pulse
+// sends out one ring of its colour.
 
 const RING = 9;
-const WIDE = 960;
 const FRAME_MS = 1000 / 30;
 const RIPPLE_PERIOD_S = 8;
+const POP_S = 1;
+const POP_RISE_S = 0.12;
+const POP_SWELL = 0.08;
+const PULSE_RING_S = 5;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -20,40 +25,26 @@ function readPalette() {
     sunHighlight: v("--sun-highlight"),
     sun: v("--sun"),
     ember: v("--ember"),
+    signal: v("--signal"),
+    signalHighlight: v("--signal-highlight"),
+    signalMid: v("--signal-mid"),
+    signalDeep: v("--signal-deep"),
     stoneLight: v("--stone-light"),
     stoneDark: v("--stone-dark")
   };
 }
 
-function placeStones(kind, w, h, copy) {
+function placeStones(kind, w, h) {
   if (kind === "page") {
     if (w < 560) {
       return [];
     }
-    const stones = [
-      { x: w - Math.max(90, w * 0.14), y: h * 0.56, r: 22, sun: true }
-    ];
-    if (w >= 900) {
-      stones.push({ x: w * 0.68, y: h * 0.74, r: 12 });
-    }
-    return stones;
+    return [{ x: w - Math.max(70, w * 0.12), y: h * 0.5, r: 14, sun: true }];
   }
 
-  if (w >= WIDE) {
-    const left = copy.right + 40;
-    const cx = (left + w) / 2;
-    const s = Math.min(w, 1400) / 1400;
-    return [
-      { x: cx + 20 * s, y: h * 0.4, r: 70 * s + 18, sun: true },
-      { x: cx + 170 * s, y: h * 0.78, r: 32 * s + 10 },
-      { x: cx - 150 * s, y: h * 0.8, r: 22 * s + 8 }
-    ];
-  }
-
-  return [
-    { x: w * 0.7, y: h - 120, r: 36, sun: true },
-    { x: w * 0.24, y: h - 70, r: 18 }
-  ];
+  // Home: one dark stone a little left of centre, with an ember ripple.
+  const r = Math.max(18, Math.min(w, h) * 0.11);
+  return [{ x: w * 0.38, y: h * 0.5, r, pulse: true }];
 }
 
 function drawGarden(garden, t) {
@@ -75,12 +66,8 @@ function drawGarden(garden, t) {
   }
 
   if (!garden.stones) {
-    const outer = garden.el.getBoundingClientRect();
-    const copyRect = garden.copy.getBoundingClientRect();
-    garden.stones = placeStones(garden.kind, w, h, {
-      right: copyRect.right - outer.left
-    });
-    garden.rings = w < 560 ? 4 : 6;
+    garden.stones = placeStones(garden.kind, w, h);
+    garden.rings = garden.kind === "page" ? 3 : 5;
   }
 
   const { stones, rings } = garden;
@@ -132,36 +119,110 @@ function drawGarden(garden, t) {
   }
   ctx.globalAlpha = 1;
 
-  for (const st of stones) {
-    const g = ctx.createRadialGradient(
-      st.x - st.r * 0.3,
-      st.y - st.r * 0.4,
-      st.r * 0.1,
-      st.x,
-      st.y,
-      st.r
-    );
-    if (st.sun) {
-      g.addColorStop(0, palette.sunHighlight);
-      g.addColorStop(0.7, palette.sun);
-      g.addColorStop(1, palette.ember);
-    } else {
-      g.addColorStop(0, palette.stoneLight);
-      g.addColorStop(1, palette.stoneDark);
-    }
-    ctx.fillStyle = g;
+  // Pulsing stones alternate: one cycle orange, the next blue. Each pulse
+  // makes the stone pop with colour for about a second, and sends out one ring
+  // of the same colour that spreads and fades over PULSE_RING_S. With reduced
+  // motion the stone simply stays orange.
+  const blue = Math.floor(t / RIPPLE_PERIOD_S) % 2 === 1;
+  const glow = reducedMotion.matches ? 1 : popGlow(phase * RIPPLE_PERIOD_S);
+  const spread = Math.min(1, (phase * RIPPLE_PERIOD_S) / PULSE_RING_S);
+  for (const st of stones.filter((s) => s.pulse && spread < 1)) {
+    const reach = RING * rings + 30;
+    ctx.globalAlpha = 0.9 * (1 - spread);
+    ctx.strokeStyle = blue ? palette.signal : palette.ember;
     ctx.beginPath();
-    ctx.ellipse(st.x, st.y, st.r, st.r * 0.92, -0.3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(st.x, st.y, st.r + 4 + reach * spread, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const st of stones) {
+    if (st.sun) {
+      fillStone(ctx, st, [palette.sunHighlight, palette.sun, palette.ember]);
+    } else {
+      fillStone(ctx, st, [palette.stoneLight, palette.stoneDark]);
+      if (st.pulse && glow > 0) {
+        ctx.globalAlpha = glow;
+        fillStone(
+          ctx,
+          { ...st, r: st.r * (1 + POP_SWELL * glow) },
+          blue
+            ? [palette.signalHighlight, palette.signalMid, palette.signalDeep]
+            : [palette.sunHighlight, palette.sun, palette.ember]
+        );
+        ctx.globalAlpha = 1;
+      }
+    }
   }
 }
+
+// How lit a pulsing stone is, `s` seconds into its cycle: up fast, then back
+// to grey by POP_S.
+function popGlow(s) {
+  if (s < POP_RISE_S) {
+    return s / POP_RISE_S;
+  }
+  return Math.pow(Math.max(0, 1 - (s - POP_RISE_S) / (POP_S - POP_RISE_S)), 2);
+}
+
+// Fills a stone with a radial gradient lit from the upper left. With three
+// colours the middle one sits at 70%.
+function fillStone(ctx, st, colors) {
+  const g = ctx.createRadialGradient(
+    st.x - st.r * 0.3,
+    st.y - st.r * 0.4,
+    st.r * 0.1,
+    st.x,
+    st.y,
+    st.r
+  );
+  g.addColorStop(0, colors[0]);
+  if (colors.length === 3) {
+    g.addColorStop(0.7, colors[1]);
+  }
+  g.addColorStop(1, colors[colors.length - 1]);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(st.x, st.y, st.r, st.r * 0.92, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Counts the home page's "loading garden" label and bar up from 0% to 100%.
+// Without script, or with reduced motion, both simply show 100%.
+const LOADER_MS = 2500;
+
+function runLoader() {
+  const pct = document.querySelector("[data-loader-pct]");
+  const fill = document.querySelector("[data-loader-fill]");
+  if (!pct || !fill || reducedMotion.matches) {
+    return;
+  }
+
+  const show = (p) => {
+    pct.textContent = String(p);
+    fill.style.width = `${p}%`;
+  };
+  show(0);
+
+  const start = performance.now();
+  const step = (ts) => {
+    const t = Math.min(1, (ts - start) / LOADER_MS);
+    const eased = 1 - Math.pow(1 - t, 3);
+    show(Math.round(eased * 100));
+    if (t < 1) {
+      requestAnimationFrame(step);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+document.addEventListener("DOMContentLoaded", runLoader);
 
 document.addEventListener("DOMContentLoaded", () => {
   const gardens = [...document.querySelectorAll("[data-garden]")].map((el) => ({
     el,
     kind: el.dataset.garden,
     canvas: el.querySelector("canvas"),
-    copy: el.querySelector(".app--garden-copy"),
     visible: true,
     stones: null,
     rings: 6
