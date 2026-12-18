@@ -163,6 +163,35 @@ describe('HttpErrorService', () => {
     });
   });
 
+  it('should show the API\'s detail for "timeout" HttpErrorResponses', async () => {
+    const httpErrorService = TestBed.inject(HttpErrorService);
+    const appAlertService = TestBed.inject(AppAlertsService);
+
+    const response = new HttpErrorResponse({
+      status: 504,
+      error: {
+        detail: 'The feed counts took too long to load. Try again shortly.',
+      },
+    });
+
+    const emitPromise = new Promise<AppAlertDescriptor>(resolve => {
+      appAlertService.appAlertDescriptor$.pipe(take(1)).subscribe({
+        next: event => {
+          resolve(event);
+        },
+      });
+    });
+
+    httpErrorService.handleError(response);
+    await expect(emitPromise).resolves.toEqual({
+      autoCloseInterval: 5000,
+      canClose: true,
+      text: 'The feed counts took too long to load. Try again shortly.',
+      type: 'danger',
+      key: 'timeout',
+    });
+  });
+
   it('should handle arbitrary errors', async () => {
     const httpErrorService = TestBed.inject(HttpErrorService);
     const appAlertService = TestBed.inject(AppAlertsService);

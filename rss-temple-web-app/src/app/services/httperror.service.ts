@@ -38,10 +38,15 @@ export class HttpErrorService {
           break;
         }
         case 504: {
-          // The API returns 504 when a query runs past its SQL time limit, and
-          // a proxy in front of it can return one too
+          // The API returns 504 with a `detail` that says what timed out (a
+          // query past its SQL time limit, or the feed counts). A proxy in
+          // front of it can return one too, without a JSON body
+          const detail: unknown = (error.error as { detail?: unknown } | null)
+            ?.detail;
           errorMessage =
-            'The server took too long to respond. If you were searching, try a narrower search';
+            typeof detail === 'string' && detail.length > 0
+              ? detail
+              : 'The server took too long to respond. If you were searching, try a narrower search';
           key = 'timeout';
           break;
         }
