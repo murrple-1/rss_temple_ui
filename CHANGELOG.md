@@ -6,6 +6,13 @@ All notable changes to the RSS Temple web app and landing site. The format is ba
 
 ## [Unreleased]
 
+### Upgrading from 0.10.0
+
+- Web app: update the backend at the same time. Registration needs a backend version with
+  `GET /api/registration/challenge`. With an older one, nobody can register.
+- Web app: browsers can only solve the new registration challenge over HTTPS (or on `localhost`). If you serve the
+  web app over plain HTTP, set `APP_ALTCHA_ENABLED=false` on the backend.
+
 ### Added
 
 - Web app: an HTTP 504 response now shows "The server took too long to respond. If you were searching, try a
@@ -14,6 +21,9 @@ All notable changes to the RSS Temple web app and landing site. The format is ba
 
 ### Changed
 
+- Web app: registering no longer asks for the text of an image or audio captcha
+  (murrple-1/rss_temple#38). The browser solves a proof-of-work challenge ([ALTCHA](https://altcha.org/)) in the
+  background instead.
 - Home: a new look in the style of an early-2000s Flash-era site. Every page is one small framed box with 1px
   rules and pixel-font labels. The home page has a raked-sand panel where one stone pulses, alternating orange
   and the web app's blue, and sends out a ring of each colour. The body font is now Verdana, and the site no

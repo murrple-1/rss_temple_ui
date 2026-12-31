@@ -1,6 +1,5 @@
 ﻿import { HttpErrorResponse } from '@angular/common/http';
 import {
-  ChangeDetectorRef,
   Component,
   NgZone,
   OnDestroy,
@@ -22,8 +21,8 @@ import {
   ClrLoadingModule,
   ClrLoadingState,
 } from '@clr/angular';
-import { Subject, forkJoin } from 'rxjs';
-import { mergeMap, takeUntil, tap } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { z } from 'zod';
 
 import {
@@ -40,7 +39,10 @@ import {
   passwordRequirementsTextHtml,
 } from '@app/libs/password.lib';
 import { AppAlertsService, ModalOpenService } from '@app/services';
-import { CaptchaService, RegistrationService } from '@app/services/data';
+import { RegistrationService } from '@app/services/data';
+import type { Challenge } from '@app/services/data/registration.service';
+
+import { AltchaComponent } from './altcha/altcha.component';
 
 const Z422Error = z.record(z.string(), z.unknown());
 
@@ -63,14 +65,13 @@ const Z422Error = z.record(z.string(), z.unknown());
     ClrLoadingModule,
     RouterLink,
     InfoModalComponent,
+    AltchaComponent,
   ],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private zone = inject(NgZone);
-  private changeDetectorRef = inject(ChangeDetectorRef);
   private registrationService = inject(RegistrationService);
-  private captchaService = inject(CaptchaService);
   private appAlertsService = inject(AppAlertsService);
   private modalOpenService = inject(ModalOpenService);
 
@@ -81,11 +82,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
   email = '';
   password = '';
   passwordCheck = '';
-  captchaImageSrc: string | null = null;
-  captchaAudio: HTMLAudioElement | null = null;
-  captchaSecretPhrase = '';
 
-  private captchaKey: string | null = null;
+  /** `null` if the server doesn't require one, `undefined` until it is known */
+  challenge: Challenge | null | undefined;
+  challengeFailed = false;
+  altcha: string | null = null;
 
   readonly ClrLoadingState = ClrLoadingState;
   registerButtonState = ClrLoadingState.DEFAULT;
@@ -99,7 +100,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   private readonly unsubscribe$ = new Subject<void>();
 
   ngOnInit() {
-    this.loadCaptcha();
+    this.loadChallenge();
   }
 
   ngOnDestroy() {
@@ -107,72 +108,52 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.unsubscribe$.complete();
   }
 
-  private loadCaptcha() {
-    this.captchaService
-      .getKey()
-      .pipe(
-        tap(key => {
-          this.captchaKey = key;
-        }),
-        mergeMap(key =>
-          forkJoin([
-            this.captchaService.getImage(key),
-            this.captchaService.getAudio(key),
-          ]),
-        ),
-        takeUntil(this.unsubscribe$),
-      )
+  loadChallenge() {
+    this.challenge = undefined;
+    this.challengeFailed = false;
+    this.altcha = null;
+
+    this.registrationService
+      .getChallenge()
+      .pipe(takeUntil(this.unsubscribe$))
       .subscribe({
-        next: ([image, audio]) => {
+        next: challenge => {
           this.zone.run(() => {
-            this.captchaImageSrc = URL.createObjectURL(image);
-            this.captchaAudio = new Audio(URL.createObjectURL(audio));
-            this.captchaAudio.onended = () => {
-              this.changeDetectorRef.detectChanges();
-            };
+            this.challenge = challenge;
           });
         },
-        error: error => {
-          let errorHandled = false;
-          if (error instanceof HttpErrorResponse) {
-            switch (error.status) {
-              case 0: {
-                this.appAlertsService.appAlertDescriptor$.next({
-                  autoCloseInterval: 5000,
-                  canClose: true,
-                  text: 'Unable to connect to server',
-                  type: 'danger',
-                  key: 'unable-to-connect',
-                });
-                errorHandled = true;
-                break;
-              }
-              case 429: {
-                this.appAlertsService.appAlertDescriptor$.next({
-                  autoCloseInterval: 5000,
-                  canClose: true,
-                  text: 'Request throttled: Please try again in a few minutes',
-                  type: 'warning',
-                  key: 'throttled',
-                });
-                errorHandled = true;
-                break;
-              }
-            }
-          }
-
-          if (!errorHandled) {
-            console.error('Unknown Error', error);
-            this.appAlertsService.appAlertDescriptor$.next({
-              autoCloseInterval: 5000,
-              canClose: true,
-              text: 'Unknown Error',
-              type: 'danger',
-              key: 'unknown-error',
-            });
-          }
-        },
+        error: this.onChallengeError.bind(this),
       });
+  }
+
+  onChallengeError(error: unknown) {
+    let text = 'Unknown Error';
+    let type: 'danger' | 'warning' = 'danger';
+    let key = 'unknown-error';
+    if (error instanceof HttpErrorResponse && error.status === 0) {
+      text = 'Unable to connect to server';
+      key = 'unable-to-connect';
+    } else if (error instanceof HttpErrorResponse && error.status === 429) {
+      text = 'Request throttled: Please try again in a few minutes';
+      type = 'warning';
+      key = 'throttled';
+    } else {
+      console.error('Unknown Error', error);
+    }
+
+    this.appAlertsService.appAlertDescriptor$.next({
+      autoCloseInterval: 5000,
+      canClose: true,
+      text,
+      type,
+      key,
+    });
+
+    this.zone.run(() => {
+      this.challenge = undefined;
+      this.challengeFailed = true;
+      this.altcha = null;
+    });
   }
 
   onRegister() {
@@ -184,19 +165,21 @@ export class RegisterComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.registerButtonState = ClrLoadingState.LOADING;
-
-    if (this.captchaKey === null) {
-      throw new Error('captchaKey null');
+    if (this.challenge !== null && this.altcha === null) {
+      this.appAlertsService.appAlertDescriptor$.next({
+        autoCloseInterval: 5000,
+        canClose: true,
+        text: 'Please wait for the verification to finish, then try again',
+        type: 'warning',
+        key: 'altcha-pending',
+      });
+      return;
     }
 
+    this.registerButtonState = ClrLoadingState.LOADING;
+
     this.registrationService
-      .register(
-        this.email,
-        this.password,
-        this.captchaKey,
-        this.captchaSecretPhrase,
-      )
+      .register(this.email, this.password, this.altcha)
       .pipe(takeUntil(this.unsubscribe$))
       .subscribe({
         next: this.handleRegisterSuccess.bind(this),
@@ -237,26 +220,13 @@ export class RegisterComponent implements OnInit, OnDestroy {
           key = null;
           break;
         }
-        case 404: {
-          errorMessage = 'Captcha failed';
-          key = null;
-          this.refreshCaptcha();
-          this.zone.run(() => {
-            this.captchaSecretPhrase = '';
-          });
-          break;
-        }
         case 422: {
           const errorRecord = Z422Error.safeParse(error.error);
           if (errorRecord.success) {
             const keys = Object.keys(errorRecord.data);
-            if (keys.includes('captchaSecretPhrase')) {
-              errorMessage = 'Captcha failed';
+            if (keys.includes('altcha')) {
+              errorMessage = 'Verification failed: Please try again';
               key = null;
-              this.refreshCaptcha();
-              this.zone.run(() => {
-                this.captchaSecretPhrase = '';
-              });
             } else if (keys.includes('password')) {
               errorMessage = passwordRejectedText(error.error);
               key = null;
@@ -283,34 +253,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.zone.run(() => {
       this.registerButtonState = ClrLoadingState.DEFAULT;
     });
-  }
 
-  onCaptchaAudioPlay() {
-    if (this.captchaAudio === null) {
-      throw new Error('captchaAudio null');
+    // the server uses up the solution, whatever the error was
+    if (this.challenge !== null) {
+      this.loadChallenge();
     }
-
-    this.captchaAudio.play();
-  }
-
-  onCaptchaAudioStop() {
-    if (this.captchaAudio === null) {
-      throw new Error('captchaAudio null');
-    }
-
-    this.captchaAudio.pause();
-    this.captchaAudio.currentTime = 0;
-  }
-
-  refreshCaptcha() {
-    if (this.captchaAudio !== null) {
-      this.captchaAudio.pause();
-      this.captchaAudio = null;
-    }
-
-    this.captchaImageSrc = null;
-    this.captchaKey = null;
-
-    this.loadCaptcha();
   }
 }
