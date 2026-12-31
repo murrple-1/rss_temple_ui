@@ -45,12 +45,7 @@ describe('RegistrationService', () => {
     const registrationService = TestBed.inject(RegistrationService);
 
     const registerPromise = firstValueFrom(
-      registrationService.register(
-        'test@test.com',
-        'password',
-        'captchaKey',
-        'captchaSecretPhrase',
-      ),
+      registrationService.register('test@test.com', 'password', 'altcha'),
       { defaultValue: undefined },
     );
 
@@ -62,10 +57,46 @@ describe('RegistrationService', () => {
       expect.objectContaining({
         email: expect.any(String),
         password: expect.any(String),
+        altcha: 'altcha',
       }),
     );
     req.flush(null);
 
     await expect(registerPromise).resolves.not.toThrow();
+  });
+
+  it('should get a challenge, with everything that was signed', async () => {
+    const httpTesting = TestBed.inject(HttpTestingController);
+    const registrationService = TestBed.inject(RegistrationService);
+    const challenge = {
+      parameters: {
+        algorithm: 'PBKDF2/SHA-256',
+        nonce: '00',
+        salt: '00',
+        cost: 5000,
+        keyLength: 32,
+        keyPrefix: '00',
+        expiresAt: 1,
+        unknownParameter: 'kept',
+      },
+      signature: '00',
+    };
+
+    const challengePromise = firstValueFrom(registrationService.getChallenge());
+    httpTesting.expectOne('/api/registration/challenge').flush({ challenge });
+
+    await expect(challengePromise).resolves.toEqual(challenge);
+  });
+
+  it('should handle a server that requires no challenge', async () => {
+    const httpTesting = TestBed.inject(HttpTestingController);
+    const registrationService = TestBed.inject(RegistrationService);
+
+    const challengePromise = firstValueFrom(registrationService.getChallenge());
+    httpTesting
+      .expectOne('/api/registration/challenge')
+      .flush({ challenge: null });
+
+    await expect(challengePromise).resolves.toBeNull();
   });
 });

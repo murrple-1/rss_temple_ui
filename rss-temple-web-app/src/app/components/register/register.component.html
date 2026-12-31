@@ -105,60 +105,18 @@
         ></clr-accordion-content>
       </clr-accordion-panel>
     </clr-accordion>
-    <div class="card">
-      <h3 class="card-header">Captcha</h3>
-      <div class="card-block">
-        <div class="card-text">
-          <fieldset
-            [disabled]="
-              registerButtonState !== ClrLoadingState.DEFAULT ||
-              captchaImageSrc === null ||
-              captchaAudio === null
-            "
-          >
-            @if (captchaImageSrc !== null && captchaAudio !== null) {
-              <img [src]="captchaImageSrc" alt="" title="Captcha" />
-              @if (captchaAudio.paused) {
-                <button
-                  type="button"
-                  class="btn btn-icon"
-                  (click)="onCaptchaAudioPlay()"
-                >
-                  <cds-icon shape="play"></cds-icon>
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-icon"
-                  (click)="onCaptchaAudioStop()"
-                >
-                  <cds-icon shape="stop"></cds-icon>
-                </button>
-              }
-              <button
-                type="button"
-                class="btn btn-icon"
-                (click)="refreshCaptcha()"
-              >
-                <cds-icon shape="refresh"></cds-icon>
-              </button>
-            }
-            <clr-input-container>
-              <label>Secret Phrase</label>
-              <input
-                clrInput
-                name="captchaSecretPhrase"
-                [(ngModel)]="captchaSecretPhrase"
-                required
-              />
-              <clr-control-error *clrIfError="'required'"
-                >Secret Phrase required</clr-control-error
-              >
-            </clr-input-container>
-          </fieldset>
-        </div>
-      </div>
-    </div>
+    @if (challenge) {
+      <app-altcha
+        [challenge]="challenge"
+        (solved)="altcha = $event"
+        (expired)="loadChallenge()"
+        (failed)="onChallengeError($event)"
+      ></app-altcha>
+    } @else if (challengeFailed) {
+      <button type="button" class="btn" (click)="loadChallenge()">
+        Retry verification
+      </button>
+    }
     @if (registerForm && (registerForm.touched || registerForm.dirty)) {
       @if (registerForm.errors) {
         <div class="alert alert-warning" role="alert">
