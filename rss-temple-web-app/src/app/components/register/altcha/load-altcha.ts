@@ -1,3 +1,5 @@
+import { InjectionToken } from '@angular/core';
+
 let loadPromise: Promise<void> | undefined;
 
 /**
@@ -23,3 +25,9 @@ export function loadAltcha() {
   );
   return loadPromise;
 }
+
+/** A token, so that tests can do without the real widget */
+export const LOAD_ALTCHA = new InjectionToken<() => Promise<void>>(
+  'LOAD_ALTCHA',
+  { providedIn: 'root', factory: () => loadAltcha },
+);

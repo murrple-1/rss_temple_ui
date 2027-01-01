@@ -46,6 +46,13 @@ import { AltchaComponent } from './altcha/altcha.component';
 
 const Z422Error = z.record(z.string(), z.unknown());
 
+/**
+ * How many challenges in a row may expire unsolved before the page stops
+ * asking for another. A device whose clock is far ahead sees every challenge
+ * as expired at once.
+ */
+const MAX_EXPIRED_CHALLENGES = 2;
+
 @Component({
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss'],
@@ -88,6 +95,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   challengeFailed = false;
   altcha: string | null = null;
 
+  private expiredChallenges = 0;
+
   readonly ClrLoadingState = ClrLoadingState;
   registerButtonState = ClrLoadingState.DEFAULT;
 
@@ -124,6 +133,38 @@ export class RegisterComponent implements OnInit, OnDestroy {
         },
         error: this.onChallengeError.bind(this),
       });
+  }
+
+  onChallengeSolved(altcha: string | null) {
+    this.altcha = altcha;
+    if (altcha !== null) {
+      this.expiredChallenges = 0;
+    }
+  }
+
+  onChallengeExpired() {
+    this.expiredChallenges += 1;
+    if (this.expiredChallenges <= MAX_EXPIRED_CHALLENGES) {
+      this.loadChallenge();
+      return;
+    }
+
+    this.appAlertsService.appAlertDescriptor$.next({
+      autoCloseInterval: 5000,
+      canClose: true,
+      text: 'Verification keeps expiring: Please check the clock on your device',
+      type: 'warning',
+      key: 'altcha-expired',
+    });
+
+    this.challenge = undefined;
+    this.challengeFailed = true;
+    this.altcha = null;
+  }
+
+  onRetryChallenge() {
+    this.expiredChallenges = 0;
+    this.loadChallenge();
   }
 
   onChallengeError(error: unknown) {
@@ -169,9 +210,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
       this.appAlertsService.appAlertDescriptor$.next({
         autoCloseInterval: 5000,
         canClose: true,
-        text: 'Please wait for the verification to finish, then try again',
+        text: this.challengeFailed
+          ? 'Verification failed: Press "Retry verification" first'
+          : 'Please wait for the verification to finish, then try again',
         type: 'warning',
-        key: 'altcha-pending',
+        key: this.challengeFailed ? 'altcha-failed' : 'altcha-pending',
       });
       return;
     }
@@ -254,8 +297,12 @@ export class RegisterComponent implements OnInit, OnDestroy {
       this.registerButtonState = ClrLoadingState.DEFAULT;
     });
 
-    // the server uses up the solution, whatever the error was
-    if (this.challenge !== null) {
+    // The server uses up the solution, whatever the error was. Unless the
+    // request didn't get that far
+    const solutionUnused =
+      error instanceof HttpErrorResponse &&
+      (error.status === 0 || error.status === 429);
+    if (this.challenge !== null && !solutionUnused) {
       this.loadChallenge();
     }
   }
