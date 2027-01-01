@@ -20,7 +20,9 @@ npx prettier --check .
 ```
 
 djLint is a Python tool, not a node package. Install the pinned version from `requirements-dev.txt`, for
-example in a virtualenv: `pip install -r requirements-dev.txt`.
+example in a virtualenv: `pip install -r requirements-dev.txt`. The pre-commit hook also runs it on staged
+templates, but only if `djlint` is on the `PATH` when you commit. Without it, the hook prints a warning and the
+commit goes ahead.
 
 ## How the app is put together
 

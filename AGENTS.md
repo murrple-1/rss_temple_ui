@@ -12,7 +12,8 @@ and its own `AGENTS.md` with app-specific detail. The two apps share no code.
 - `rss-temple-home/` — the static landing site (Eleventy). See `rss-temple-home/AGENTS.md`.
 - `raw/` — source images only.
 - Root `package.json` — only husky, lint-staged and prettier, for the pre-commit hook. Run `yarn install` at the
-  root once to install the hook. It runs `prettier --write` on staged files with each app's own `.prettierrc`.
+  root once to install the hook. It runs `prettier --write` on staged files with each app's own `.prettierrc`, and
+  djLint on staged web-app templates if `djlint` is on the `PATH` (otherwise it warns and skips that step).
 
 CI is CircleCI only (`.circleci/config.yml`): web-app tests, djLint on the web-app templates, `prettier --check` on
 both apps, eslint on both apps.
