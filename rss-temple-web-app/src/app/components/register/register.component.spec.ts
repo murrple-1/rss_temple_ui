@@ -741,5 +741,83 @@ describe('RegisterComponent', () => {
 
       expect(getAltcha(componentFixture)).toBeDefined();
     });
+
+    it('should keep the solution if the server did not get to use it', async () => {
+      registrationService.register.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 429 })),
+      );
+
+      const componentFixture = TestBed.createComponent(RegisterComponent);
+      await fillForm(componentFixture);
+      solveChallenge(componentFixture);
+      await submit(componentFixture);
+
+      expect(alerts.map(alert => alert.key)).toEqual(['throttled']);
+      expect(registrationService.getChallenge).toHaveBeenCalledTimes(1);
+      expect(componentFixture.componentInstance.altcha).toBe('payload');
+    });
+
+    it('should stop getting new ones if they keep expiring', async () => {
+      const componentFixture = TestBed.createComponent(RegisterComponent);
+      await fillForm(componentFixture);
+
+      for (let i = 0; i < 3; i++) {
+        getAltcha(componentFixture)?.expired.emit();
+        componentFixture.detectChanges();
+        await componentFixture.whenStable();
+      }
+
+      expect(registrationService.getChallenge).toHaveBeenCalledTimes(3);
+      expect(alerts.map(alert => alert.key)).toEqual(['altcha-expired']);
+      expect(getAltcha(componentFixture)).toBeUndefined();
+
+      await submit(componentFixture);
+      expect(registrationService.register).not.toHaveBeenCalled();
+      expect(alerts.map(alert => alert.key)).toEqual([
+        'altcha-expired',
+        'altcha-failed',
+      ]);
+
+      const retryButton = componentFixture.debugElement
+        .queryAll(By.css('button[type="button"]'))
+        .map(debugElement => debugElement.nativeElement as HTMLButtonElement)
+        .find(button => button.textContent?.includes('Retry verification'));
+      retryButton?.click();
+      componentFixture.detectChanges();
+      await componentFixture.whenStable();
+
+      expect(registrationService.getChallenge).toHaveBeenCalledTimes(4);
+      expect(getAltcha(componentFixture)).toBeDefined();
+    });
+
+    it('should keep getting new ones if each was solved before it expired', async () => {
+      const componentFixture = TestBed.createComponent(RegisterComponent);
+      await fillForm(componentFixture);
+
+      for (let i = 0; i < 4; i++) {
+        solveChallenge(componentFixture);
+        getAltcha(componentFixture)?.expired.emit();
+        componentFixture.detectChanges();
+        await componentFixture.whenStable();
+      }
+
+      expect(registrationService.getChallenge).toHaveBeenCalledTimes(5);
+      expect(alerts).toEqual([]);
+      expect(getAltcha(componentFixture)).toBeDefined();
+    });
+
+    it('should offer a retry if it cannot be solved', async () => {
+      const componentFixture = TestBed.createComponent(RegisterComponent);
+      await fillForm(componentFixture);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      getAltcha(componentFixture)?.failed.emit(new Error('unsolved'));
+      componentFixture.detectChanges();
+      await componentFixture.whenStable();
+
+      expect(alerts.map(alert => alert.key)).toEqual(['unknown-error']);
+      expect(getAltcha(componentFixture)).toBeUndefined();
+      expect(componentFixture.componentInstance.challengeFailed).toBe(true);
+    });
   });
 });

@@ -108,12 +108,12 @@
     @if (challenge) {
       <app-altcha
         [challenge]="challenge"
-        (solved)="altcha = $event"
-        (expired)="loadChallenge()"
+        (solved)="onChallengeSolved($event)"
+        (expired)="onChallengeExpired()"
         (failed)="onChallengeError($event)"
       ></app-altcha>
     } @else if (challengeFailed) {
-      <button type="button" class="btn" (click)="loadChallenge()">
+      <button type="button" class="btn" (click)="onRetryChallenge()">
         Retry verification
       </button>
     }

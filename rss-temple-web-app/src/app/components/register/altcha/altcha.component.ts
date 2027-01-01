@@ -9,11 +9,12 @@ import {
   Output,
   ViewChild,
   ViewEncapsulation,
+  inject,
 } from '@angular/core';
 import type { Challenge, State } from 'altcha/types';
 import type { AltchaWidgetElement } from 'altcha/types/generic';
 
-import { loadAltcha } from './load-altcha';
+import { LOAD_ALTCHA } from './load-altcha';
 
 /**
  * Solves a proof-of-work challenge in the background, and shows its progress.
@@ -26,6 +27,8 @@ import { loadAltcha } from './load-altcha';
   encapsulation: ViewEncapsulation.None,
 })
 export class AltchaComponent implements OnChanges, OnDestroy {
+  private loadAltcha = inject(LOAD_ALTCHA);
+
   @Input({ required: true })
   challenge!: Challenge;
 
@@ -37,7 +40,7 @@ export class AltchaComponent implements OnChanges, OnDestroy {
   @Output()
   readonly expired = new EventEmitter<void>();
 
-  /** The widget couldn't be loaded */
+  /** The widget couldn't be loaded, or it couldn't solve the challenge */
   @Output()
   readonly failed = new EventEmitter<unknown>();
 
@@ -58,13 +61,13 @@ export class AltchaComponent implements OnChanges, OnDestroy {
 
   private async solve(challenge: Challenge) {
     try {
-      await loadAltcha();
+      await this.loadAltcha();
       if (this.destroyed) {
         return;
       }
       const widget = this.widget.nativeElement;
       await widget.configure({ challenge, hideFooter: true, hideLogo: true });
-      if (challenge === this.challenge) {
+      if (!this.destroyed && challenge === this.challenge) {
         await widget.verify();
       }
     } catch (error: unknown) {
@@ -81,6 +84,9 @@ export class AltchaComponent implements OnChanges, OnDestroy {
     this.solved.emit(state === 'verified' ? payload : null);
     if (state === 'expired') {
       this.expired.emit();
+    } else if (state === 'error') {
+      // `verify()` doesn't reject. The widget logs the cause to the console
+      this.failed.emit(new Error('The challenge could not be solved'));
     }
   }
 }
